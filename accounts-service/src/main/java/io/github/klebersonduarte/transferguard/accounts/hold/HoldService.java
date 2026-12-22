@@ -23,7 +23,7 @@ public class HoldService {
   }
 
   @Transactional
-  public Hold reserve(ReserveFunds command) {
+  public Hold reserve(ReservationRequest command) {
     UUID transferId = command.transferId();
     Optional<Hold> existing = lockAndFind(transferId);
     if (existing.isPresent()) {

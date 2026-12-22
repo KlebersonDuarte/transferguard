@@ -1,33 +1,12 @@
 spring:
   application:
     name: accounts-service
-  datasource:
-    url: ${ACCOUNTS_DB_URL:jdbc:postgresql://localhost:5432/accounts_db}
-    username: accounts_app
-    password: ${ACCOUNTS_APP_PASSWORD}
-    hikari:
-      connection-timeout: 5000
-  flyway:
-    url: ${ACCOUNTS_DB_URL:jdbc:postgresql://localhost:5432/accounts_db}
-    user: accounts_owner
-    password: ${ACCOUNTS_OWNER_PASSWORD}
+  config:
+    import: classpath:service-defaults.yaml
 
 server:
   port: 8081
-  shutdown: graceful
-
-management:
-  endpoints:
-    web:
-      exposure:
-        include: health
-  endpoint:
-    health:
-      probes:
-        enabled: true
-      group:
-        readiness:
-          include: readinessState,db
 
 transferguard:
+  database: accounts
   demo-data: false

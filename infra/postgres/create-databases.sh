@@ -1,12 +1,20 @@
 #!/bin/sh
 set -eu
 
-psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname postgres \
-  -v owner_password="$ACCOUNTS_OWNER_PASSWORD" \
-  -v app_password="$ACCOUNTS_APP_PASSWORD" <<'SQL'
-CREATE ROLE accounts_owner LOGIN PASSWORD :'owner_password';
-CREATE ROLE accounts_app LOGIN PASSWORD :'app_password';
-CREATE DATABASE accounts_db OWNER accounts_owner;
-REVOKE ALL ON DATABASE accounts_db FROM PUBLIC;
-GRANT CONNECT ON DATABASE accounts_db TO accounts_app;
+create_service_database() {
+  psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname postgres \
+    -v owner="$1_owner" -v app="$1_app" -v database="$1_db" \
+    -v owner_password="$2" -v app_password="$3" <<'SQL'
+SELECT format('CREATE ROLE %I LOGIN PASSWORD %L', :'owner', :'owner_password')
+WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname = :'owner') \gexec
+SELECT format('CREATE ROLE %I LOGIN PASSWORD %L', :'app', :'app_password')
+WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname = :'app') \gexec
+SELECT format('CREATE DATABASE %I OWNER %I', :'database', :'owner')
+WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = :'database') \gexec
+REVOKE ALL ON DATABASE :"database" FROM PUBLIC;
+GRANT CONNECT ON DATABASE :"database" TO :"app";
 SQL
+}
+
+create_service_database accounts "$ACCOUNTS_OWNER_PASSWORD" "$ACCOUNTS_APP_PASSWORD"
+create_service_database transfers "$TRANSFERS_OWNER_PASSWORD" "$TRANSFERS_APP_PASSWORD"

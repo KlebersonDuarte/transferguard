@@ -18,6 +18,8 @@
 
     <modules>
         <module>contracts</module>
+        <module>common</module>
+        <module>test-support</module>
         <module>accounts-service</module>
     </modules>
 

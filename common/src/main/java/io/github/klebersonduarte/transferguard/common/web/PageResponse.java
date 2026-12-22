@@ -1,4 +1,4 @@
-package io.github.klebersonduarte.transferguard.accounts.web;
+package io.github.klebersonduarte.transferguard.common.web;
 
 import java.util.List;
 

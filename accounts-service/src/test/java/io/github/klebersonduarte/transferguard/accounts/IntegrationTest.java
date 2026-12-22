@@ -3,6 +3,7 @@ package io.github.klebersonduarte.transferguard.accounts;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.klebersonduarte.transferguard.accounts.account.AccountOpening;
+import io.github.klebersonduarte.transferguard.testsupport.TestInfrastructure;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
@@ -17,7 +18,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 
 @SpringBootTest
 @AutoConfigureMockMvc
-@Import(PostgresTestConfiguration.class)
+@Import(TestInfrastructure.class)
 public abstract class IntegrationTest {
 
   private static final AtomicInteger SEQUENCE = new AtomicInteger(500_000);
@@ -35,9 +36,9 @@ public abstract class IntegrationTest {
   protected void block(String number) {
     try (Connection connection =
             DriverManager.getConnection(
-                environment.getRequiredProperty("ACCOUNTS_DB_URL"),
+                environment.getRequiredProperty("spring.datasource.url"),
                 "accounts_owner",
-                environment.getRequiredProperty("ACCOUNTS_OWNER_PASSWORD"));
+                TestInfrastructure.OWNER_PASSWORD);
         var statement =
             connection.prepareStatement(
                 "UPDATE accounts SET status = 'BLOCKED' WHERE number = ?")) {

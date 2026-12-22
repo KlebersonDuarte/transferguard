@@ -54,7 +54,8 @@ class HoldConcurrencyTest extends IntegrationTest {
             i ->
                 () ->
                     holds.reserve(
-                        new ReserveFunds(UUID.randomUUID(), "ana", source, destination, 1_000)));
+                        new ReservationRequest(
+                            UUID.randomUUID(), "ana", source, destination, 1_000)));
 
     assertThat(results).filteredOn(hold -> hold.status() == HoldStatus.ACTIVE).hasSize(10);
     assertThat(results)
@@ -67,7 +68,7 @@ class HoldConcurrencyTest extends IntegrationTest {
   void simultaneousRepetitionsReserveOnce() throws Exception {
     String source = openAccount("ana", 10_000);
     String destination = openAccount("bruno", 0);
-    var command = new ReserveFunds(UUID.randomUUID(), "ana", source, destination, 1_000);
+    var command = new ReservationRequest(UUID.randomUUID(), "ana", source, destination, 1_000);
 
     List<Hold> results = runTogether(20, i -> () -> holds.reserve(command));
 
@@ -84,7 +85,7 @@ class HoldConcurrencyTest extends IntegrationTest {
       boolean fromAna = i % 2 == 0;
       Hold hold =
           holds.reserve(
-              new ReserveFunds(
+              new ReservationRequest(
                   UUID.randomUUID(),
                   fromAna ? "ana" : "bruno",
                   fromAna ? ana : bruno,
@@ -104,7 +105,7 @@ class HoldConcurrencyTest extends IntegrationTest {
     String source = openAccount("ana", 10_000);
     String destination = openAccount("bruno", 0);
     UUID transferId = UUID.randomUUID();
-    holds.reserve(new ReserveFunds(transferId, "ana", source, destination, 1_000));
+    holds.reserve(new ReservationRequest(transferId, "ana", source, destination, 1_000));
 
     List<Boolean> succeeded =
         runTogether(

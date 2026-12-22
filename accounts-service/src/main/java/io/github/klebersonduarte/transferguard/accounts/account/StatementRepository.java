@@ -1,6 +1,6 @@
 package io.github.klebersonduarte.transferguard.accounts.account;
 
-import io.github.klebersonduarte.transferguard.accounts.web.PageResponse;
+import io.github.klebersonduarte.transferguard.common.web.PageResponse;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.UUID;

@@ -1,7 +1,7 @@
 package io.github.klebersonduarte.transferguard.accounts.account;
 
-import io.github.klebersonduarte.transferguard.accounts.web.NotFoundException;
-import io.github.klebersonduarte.transferguard.accounts.web.PageResponse;
+import io.github.klebersonduarte.transferguard.common.web.ApiException;
+import io.github.klebersonduarte.transferguard.common.web.PageResponse;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
@@ -55,6 +55,6 @@ class AccountController {
   private Account findOwned(String number, String customerId) {
     return accounts
         .findByNumberAndOwner(number, customerId)
-        .orElseThrow(() -> new NotFoundException("Account not found"));
+        .orElseThrow(() -> ApiException.notFound("Account not found"));
   }
 }
