@@ -58,6 +58,8 @@ jobs:
       - run: docker compose up -d --build --wait --wait-timeout 180
       - run: bash scripts/smoke-test.sh
       - run: bash scripts/risk-outage-test.sh
+      - name: Scan the images for known vulnerabilities
+        run: bash scripts/scan-images.sh
       - run: docker compose logs --no-color
         if: failure()
 

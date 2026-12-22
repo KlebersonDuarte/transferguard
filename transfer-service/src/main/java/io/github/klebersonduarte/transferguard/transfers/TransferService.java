@@ -123,21 +123,23 @@ class TransferService {
       case PENDING_RESERVATION, PENDING_RISK ->
           release(transfer, TransferStatus.EXPIRED, List.of("PROCESSING_TIMEOUT"));
       case SETTLING -> {
-        scheduleRetry(transfer);
-        requestSettlement(transfer.id());
+        repeat(transfer, this::requestSettlement);
       }
       case RELEASING -> {
-        scheduleRetry(transfer);
-        requestRelease(transfer.id());
+        repeat(transfer, this::requestRelease);
       }
       case COMPLETED, DECLINED, EXPIRED ->
           throw new IllegalStateException("Finished transfers have no deadline");
     }
   }
 
-  private void scheduleRetry(Transfer transfer) {
-    LOG.warn("Repeating {} for transfer {}", transfer.status(), transfer.id());
+  private void repeat(Transfer transfer, Consumer<UUID> command) {
     transfers.scheduleRetry(transfer.id(), timings.retryAfter(transfer.attempts() + 1));
+    if (outbox.hasUnsent(transfer.id())) {
+      return;
+    }
+    LOG.warn("Repeating {} for transfer {}", transfer.status(), transfer.id());
+    command.accept(transfer.id());
   }
 
   private void release(Transfer transfer, TransferStatus outcome, List<String> reasonCodes) {

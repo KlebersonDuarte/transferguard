@@ -20,6 +20,14 @@ public class Outbox {
     this.jdbc = jdbc;
   }
 
+  public boolean hasUnsent(UUID transferId) {
+    return jdbc.sql(
+            "SELECT EXISTS (SELECT FROM outbox WHERE message_key = :key AND published_at IS NULL)")
+        .param("key", transferId.toString())
+        .query(Boolean.class)
+        .single();
+  }
+
   @Transactional(propagation = Propagation.MANDATORY)
   public void add(String topic, UUID transferId, Function<Metadata, MessageLite> message) {
     UUID messageId = UUID.randomUUID();

@@ -43,12 +43,17 @@ class DeadLetterListenerTest extends IntegrationTest {
   }
 
   private void sendFromRiskService(long offset, byte[] payload) {
+    sendFromRiskService(offset, 1_700_000_000_000L, payload);
+  }
+
+  private void sendFromRiskService(long offset, long timestamp, byte[] payload) {
     var message = new ProducerRecord<>(deadLetter(RISK_COMMANDS), key, payload);
     message
         .headers()
         .add("kafka_dlt-original-topic", RISK_COMMANDS.getBytes())
         .add("kafka_dlt-original-partition", ByteBuffer.allocate(4).putInt(1).array())
         .add("kafka_dlt-original-offset", ByteBuffer.allocate(8).putLong(offset).array())
+        .add("kafka_dlt-original-timestamp", ByteBuffer.allocate(8).putLong(timestamp).array())
         .add("kafka_dlt-exception-fqcn", "AssessmentException".getBytes());
     kafka.send(message);
   }
@@ -77,6 +82,15 @@ class DeadLetterListenerTest extends IntegrationTest {
         .extracting(StoredLetter::originalTopic, StoredLetter::errorType)
         .containsOnly(tuple(RISK_COMMANDS, "AssessmentException"));
     assertThat(stored().getLast().payload()).isNull();
+  }
+
+  @Test
+  void reusedOffsetIsADifferentMessage() {
+    long offset = System.nanoTime();
+    sendFromRiskService(offset, 1_700_000_000_000L, new byte[] {1});
+    sendFromRiskService(offset, 1_800_000_000_000L, new byte[] {2});
+
+    awaitStored(2);
   }
 
   @Test

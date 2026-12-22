@@ -23,6 +23,7 @@ services:
       - postgres-data:/var/lib/postgresql
       - ./infra/postgres:/docker-entrypoint-initdb.d:ro
     mem_limit: 512m
+    restart: on-failure
     healthcheck:
       # TCP, because the temporary server used during initialization only accepts sockets.
       test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres"]
@@ -51,6 +52,7 @@ services:
     volumes:
       - kafka-data:/var/lib/kafka/data
     mem_limit: 1g
+    restart: on-failure
     healthcheck:
       test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server kafka:9092 > /dev/null 2>&1"]
       interval: 5s
@@ -107,7 +109,13 @@ services:
       DB_OWNER_PASSWORD: ${RISK_OWNER_PASSWORD}
       DB_APP_PASSWORD: ${RISK_APP_PASSWORD}
       KAFKA_BOOTSTRAP_SERVERS: kafka:9092
-      RISK_FREQUENCY_LIMIT: ${RISK_FREQUENCY_LIMIT:-5}
+      RISK_AMOUNT_LIMIT_CENTS: ${RISK_AMOUNT_LIMIT_CENTS:-}
+      RISK_NIGHT_LIMIT_CENTS: ${RISK_NIGHT_LIMIT_CENTS:-}
+      RISK_NIGHT_START_HOUR: ${RISK_NIGHT_START_HOUR:-}
+      RISK_NIGHT_END_HOUR: ${RISK_NIGHT_END_HOUR:-}
+      RISK_TIME_ZONE: ${RISK_TIME_ZONE:-}
+      RISK_FREQUENCY_LIMIT: ${RISK_FREQUENCY_LIMIT:-}
+      RISK_FREQUENCY_WINDOW: ${RISK_FREQUENCY_WINDOW:-}
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8083/health/ready"]
       interval: 3s

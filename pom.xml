@@ -29,7 +29,25 @@
         <protobuf-plugin.version>5.1.13</protobuf-plugin.version>
         <springdoc.version>3.3.0</springdoc.version>
         <spotless.version>3.12.0</spotless.version>
+        <lz4.version>1.16.0</lz4.version>
+        <snappy.version>1.1.10.12</snappy.version>
     </properties>
+
+    <!-- Kafka brings versions of these libraries with known vulnerabilities. -->
+    <dependencyManagement>
+        <dependencies>
+            <dependency>
+                <groupId>at.yawk.lz4</groupId>
+                <artifactId>lz4-java</artifactId>
+                <version>${lz4.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.xerial.snappy</groupId>
+                <artifactId>snappy-java</artifactId>
+                <version>${snappy.version}</version>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
 
     <build>
         <plugins>

@@ -54,7 +54,7 @@ func IsTemporary(err error) bool {
 	if !errors.As(err, &failure) {
 		return true
 	}
-	temporary := []string{"08", "40", "53", "57"}
+	temporary := []string{"08", "25", "28", "40", "53", "57", "58"}
 	return slices.Contains(temporary, failure.Code[:2])
 }
 
