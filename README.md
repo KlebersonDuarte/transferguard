@@ -68,7 +68,7 @@ A declined transfer releases the money instead of settling it. So does a transfe
 | `common` | Outbox, inbox, access control and error handling shared by the services |
 | `test-support` | PostgreSQL, Kafka and access tokens for the tests |
 | `tools` | Auditor, in Go, and the k6 load scripts |
-| `infra` | Databases, the Keycloak users, roles and clients, and the Grafana dashboard |
+| `infra` | Databases, the Keycloak users, roles, clients and sign-in page, and the Grafana dashboard |
 
 ## Run
 
@@ -154,7 +154,7 @@ Stop with `docker compose down`. Adding `-v` also deletes the data.
 
 Keycloak starts from `infra/keycloak/transferguard-realm.json` and keeps nothing else, so changes made in its screens are lost when the container is recreated.
 
-When a new version changes that file, load it with `docker compose up -d --wait --force-recreate --no-deps keycloak`.
+When a new version changes that file or the sign-in page in `infra/keycloak-theme`, load it with `docker compose up -d --wait --force-recreate --no-deps keycloak`.
 
 When a new version adds a database or a database user, add its passwords from `.env.example` to `.env` and run:
 
