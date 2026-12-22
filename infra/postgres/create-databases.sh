@@ -2,7 +2,7 @@
 set -eu
 
 create_service_database() {
-  psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname postgres \
+  psql -v ON_ERROR_STOP=1 --username "${POSTGRES_USER:-postgres}" --dbname postgres \
     -v owner="$1_owner" -v app="$1_app" -v database="$1_db" \
     -v owner_password="$2" -v app_password="$3" <<'SQL'
 SELECT format('CREATE ROLE %I LOGIN PASSWORD %L', :'owner', :'owner_password')
