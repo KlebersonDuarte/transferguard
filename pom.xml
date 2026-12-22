@@ -17,11 +17,13 @@
     <packaging>pom</packaging>
 
     <modules>
+        <module>contracts</module>
         <module>accounts-service</module>
     </modules>
 
     <properties>
         <java.version>25</java.version>
+        <protobuf-plugin.version>5.1.13</protobuf-plugin.version>
         <springdoc.version>3.3.0</springdoc.version>
         <spotless.version>3.12.0</spotless.version>
     </properties>

@@ -1,0 +1,48 @@
+syntax = "proto3";
+
+package transferguard.v1;
+
+import "transferguard/v1/metadata.proto";
+
+option java_multiple_files = true;
+option java_package = "io.github.klebersonduarte.transferguard.contracts.v1";
+
+message AccountsCommand {
+  Metadata metadata = 1;
+  oneof command {
+    ReserveFunds reserve_funds = 2;
+    SettleFunds settle_funds = 3;
+    ReleaseFunds release_funds = 4;
+  }
+}
+
+message ReserveFunds {
+  string customer_id = 1;
+  string source_account_number = 2;
+  string destination_account_number = 3;
+  int64 amount_cents = 4;
+}
+
+message SettleFunds {}
+
+message ReleaseFunds {}
+
+message AccountsEvent {
+  Metadata metadata = 1;
+  oneof event {
+    FundsReserved funds_reserved = 2;
+    ReservationRejected reservation_rejected = 3;
+    FundsSettled funds_settled = 4;
+    FundsReleased funds_released = 5;
+  }
+}
+
+message FundsReserved {}
+
+message ReservationRejected {
+  string reason_code = 1;
+}
+
+message FundsSettled {}
+
+message FundsReleased {}
