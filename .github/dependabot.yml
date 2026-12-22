@@ -14,8 +14,15 @@ updates:
     groups:
       minor-and-patch:
         update-types: [minor, patch]
+  - package-ecosystem: npm
+    directory: /console
+    schedule:
+      interval: weekly
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
   - package-ecosystem: docker
-    directories: [/, /contracts, /risk-service, /tools/auditor]
+    directories: [/, /console, /contracts, /risk-service, /tools/auditor]
     schedule:
       interval: weekly
     ignore:
