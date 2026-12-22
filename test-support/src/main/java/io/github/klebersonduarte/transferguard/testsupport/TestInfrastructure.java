@@ -12,6 +12,7 @@ import org.testcontainers.utility.MountableFile;
 public class TestInfrastructure {
 
   public static final String OWNER_PASSWORD = "owner-test";
+  public static final String AUDITOR_PASSWORD = "auditor-test";
   private static final String APP_PASSWORD = "app-test";
 
   @Bean(initMethod = "start")
@@ -23,6 +24,7 @@ public class TestInfrastructure {
         .withEnv("TRANSFERS_APP_PASSWORD", APP_PASSWORD)
         .withEnv("RISK_OWNER_PASSWORD", OWNER_PASSWORD)
         .withEnv("RISK_APP_PASSWORD", APP_PASSWORD)
+        .withEnv("AUDITOR_PASSWORD", AUDITOR_PASSWORD)
         .withCopyFileToContainer(
             MountableFile.forHostPath("../infra/postgres/create-databases.sh"),
             "/docker-entrypoint-initdb.d/create-databases.sh");

@@ -11,6 +11,7 @@ services:
       TRANSFERS_APP_PASSWORD: test
       RISK_OWNER_PASSWORD: owner-test
       RISK_APP_PASSWORD: app-test
+      AUDITOR_PASSWORD: test
     volumes:
       - ../infra/postgres:/docker-entrypoint-initdb.d:ro
     tmpfs: /var/lib/postgresql

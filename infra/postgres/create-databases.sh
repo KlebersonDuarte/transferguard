@@ -16,6 +16,16 @@ GRANT CONNECT ON DATABASE :"database" TO :"app";
 SQL
 }
 
+create_auditor() {
+  psql -v ON_ERROR_STOP=1 --username "${POSTGRES_USER:-postgres}" --dbname postgres \
+    -v password="$1" <<'SQL'
+SELECT format('CREATE ROLE auditor LOGIN PASSWORD %L', :'password')
+WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'auditor') \gexec
+GRANT CONNECT ON DATABASE accounts_db, transfers_db TO auditor;
+SQL
+}
+
 create_service_database accounts "$ACCOUNTS_OWNER_PASSWORD" "$ACCOUNTS_APP_PASSWORD"
 create_service_database transfers "$TRANSFERS_OWNER_PASSWORD" "$TRANSFERS_APP_PASSWORD"
 create_service_database risk "$RISK_OWNER_PASSWORD" "$RISK_APP_PASSWORD"
+create_auditor "$AUDITOR_PASSWORD"

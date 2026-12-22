@@ -21,6 +21,7 @@ services:
       TRANSFERS_APP_PASSWORD: ${TRANSFERS_APP_PASSWORD:?Add it from .env.example}
       RISK_OWNER_PASSWORD: ${RISK_OWNER_PASSWORD:?Add it from .env.example}
       RISK_APP_PASSWORD: ${RISK_APP_PASSWORD:?Add it from .env.example}
+      AUDITOR_PASSWORD: ${AUDITOR_PASSWORD:?Add it from .env.example}
     volumes:
       - postgres-data:/var/lib/postgresql
       - ./infra/postgres:/docker-entrypoint-initdb.d:ro
@@ -152,6 +153,24 @@ services:
       interval: 3s
       timeout: 3s
       retries: 30
+
+  auditor:
+    profiles: [tools]
+    build: tools/auditor
+    environment:
+      DB_HOST: postgres
+      AUDITOR_PASSWORD: ${AUDITOR_PASSWORD}
+    mem_limit: 256m
+
+  load:
+    profiles: [tools]
+    image: grafana/k6:2.4.0
+    environment:
+      DEMO_PASSWORD: ${DEMO_PASSWORD}
+      K6_NO_USAGE_REPORT: "true"
+    volumes:
+      - ./tools/load:/scripts:ro
+    mem_limit: 512m
 
 volumes:
   postgres-data:
