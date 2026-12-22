@@ -1,10 +1,13 @@
 package io.github.klebersonduarte.transferguard.common.messaging;
 
+import io.micrometer.tracing.Span;
+import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
+import org.apache.kafka.clients.producer.ProducerRecord;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataAccessException;
@@ -26,6 +29,7 @@ class OutboxPublisher {
   private final JdbcClient jdbc;
   private final KafkaTemplate<String, byte[]> kafka;
   private final MissingTopics missingTopics;
+  private final MessageTracing tracing;
   private final TransactionOperations transaction;
 
   private enum Progress {
@@ -38,10 +42,12 @@ class OutboxPublisher {
       JdbcClient jdbc,
       KafkaTemplate<String, byte[]> kafka,
       MissingTopics missingTopics,
+      MessageTracing tracing,
       TransactionOperations transaction) {
     this.jdbc = jdbc;
     this.kafka = kafka;
     this.missingTopics = missingTopics;
+    this.tracing = tracing;
     this.transaction = transaction;
   }
 
@@ -84,9 +90,10 @@ class OutboxPublisher {
   private List<PendingMessage> nextMessageOfEachTransfer() {
     return jdbc.sql(
             """
-            SELECT id, topic, message_key, payload
+            SELECT id, topic, message_key, payload, trace_parent, created_at
             FROM (
-                SELECT DISTINCT ON (message_key) id, topic, message_key, payload
+                SELECT DISTINCT ON (message_key)
+                    id, topic, message_key, payload, trace_parent, created_at
                 FROM outbox
                 WHERE published_at IS NULL
                 ORDER BY message_key, id
@@ -107,11 +114,7 @@ class OutboxPublisher {
         continue;
       }
       try {
-        sending.add(
-            kafka
-                .send(message.topic(), message.messageKey(), message.payload())
-                .thenApply(result -> message.id())
-                .exceptionally(failure -> null));
+        sending.add(send(message));
       } catch (KafkaException e) {
         unavailable.add(message.topic());
         LOG.warn(
@@ -119,6 +122,20 @@ class OutboxPublisher {
       }
     }
     return sending.stream().map(CompletableFuture::join).filter(id -> id != null).toList();
+  }
+
+  private CompletableFuture<Long> send(PendingMessage message) {
+    var kafkaMessage =
+        new ProducerRecord<>(message.topic(), message.messageKey(), message.payload());
+    Span span =
+        tracing.startSend(kafkaMessage, message.traceParent(), message.createdAt().toInstant());
+    return kafka
+        .send(kafkaMessage)
+        .thenApply(result -> {
+          span.end();
+          return message.id();
+        })
+        .exceptionally(failure -> null);
   }
 
   private void markPublished(List<Long> ids) {
@@ -129,5 +146,11 @@ class OutboxPublisher {
     }
   }
 
-  private record PendingMessage(long id, String topic, String messageKey, byte[] payload) {}
+  private record PendingMessage(
+      long id,
+      String topic,
+      String messageKey,
+      byte[] payload,
+      String traceParent,
+      OffsetDateTime createdAt) {}
 }

@@ -1,5 +1,7 @@
 package io.github.klebersonduarte.transferguard.common.messaging;
 
+import io.micrometer.core.instrument.Gauge;
+import io.micrometer.core.instrument.binder.MeterBinder;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.Bean;
@@ -32,6 +34,14 @@ class MessagingConfiguration {
         (message, failure) -> isDatabaseOutage(failure) ? untilDatabaseReturns() : null);
     handler.addNotRetryableExceptions(InvalidMessageException.class);
     return handler;
+  }
+
+  @Bean
+  MeterBinder outboxMetrics(Outbox outbox) {
+    return registry ->
+        Gauge.builder("transferguard.outbox.waiting", outbox, Outbox::countUnsent)
+            .description("Messages saved and not yet confirmed by Kafka")
+            .register(registry);
   }
 
   private static ConsumerRecordRecoverer recoverWith(

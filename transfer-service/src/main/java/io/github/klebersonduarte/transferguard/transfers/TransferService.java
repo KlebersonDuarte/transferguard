@@ -19,6 +19,7 @@ import java.util.UUID;
 import java.util.function.Consumer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -31,11 +32,17 @@ class TransferService {
   private final TransferRepository transfers;
   private final Outbox outbox;
   private final TransferTimings timings;
+  private final ApplicationEventPublisher events;
 
-  TransferService(TransferRepository transfers, Outbox outbox, TransferTimings timings) {
+  TransferService(
+      TransferRepository transfers,
+      Outbox outbox,
+      TransferTimings timings,
+      ApplicationEventPublisher events) {
     this.transfers = transfers;
     this.outbox = outbox;
     this.timings = timings;
+    this.events = events;
   }
 
   record Submission(Transfer transfer, boolean isNew) {}
@@ -220,6 +227,7 @@ class TransferService {
 
   private void finish(Transfer transfer, TransferStatus status, List<String> reasonCodes) {
     move(transfer, status, null, reasonCodes, null);
+    events.publishEvent(new TransferFinished(status, transfer.requestedAt()));
   }
 
   private void move(

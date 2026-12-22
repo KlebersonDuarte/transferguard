@@ -18,9 +18,13 @@ import (
 	"github.com/KlebersonDuarte/transferguard/risk-service/internal/health"
 	"github.com/KlebersonDuarte/transferguard/risk-service/internal/messaging"
 	"github.com/KlebersonDuarte/transferguard/risk-service/internal/store"
+	"github.com/KlebersonDuarte/transferguard/risk-service/internal/telemetry"
 )
 
-const startupTimeout = 30 * time.Second
+const (
+	startupTimeout  = 30 * time.Second
+	shutdownTimeout = 5 * time.Second
+)
 
 func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
@@ -40,6 +44,12 @@ func run(parent context.Context) error {
 	defer cancel()
 	startup, cancelStartup := context.WithTimeout(ctx, startupTimeout)
 	defer cancelStartup()
+
+	stopTelemetry, err := telemetry.Start(startup, "risk-service")
+	if err != nil {
+		return err
+	}
+	defer sendPendingTraces(stopTelemetry)
 
 	if err := store.Migrate(startup, settings.OwnerURL); err != nil {
 		return err
@@ -76,4 +86,12 @@ func run(parent context.Context) error {
 		return fmt.Errorf("health server: %w", err)
 	}
 	return consumerErr
+}
+
+func sendPendingTraces(stop func(context.Context) error) {
+	ctx, cancel := context.WithTimeout(context.Background(), shutdownTimeout)
+	defer cancel()
+	if err := stop(ctx); err != nil {
+		slog.Warn("Last traces not sent", "error", err)
+	}
 }

@@ -8,6 +8,7 @@ import io.github.klebersonduarte.transferguard.testsupport.TestInfrastructure;
 import io.github.klebersonduarte.transferguard.testsupport.TokenIssuer;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.micrometer.tracing.test.autoconfigure.AutoConfigureTracing;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
@@ -18,6 +19,7 @@ import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.ResultActions;
 
 @SpringBootTest
+@AutoConfigureTracing
 @AutoConfigureMockMvc
 @Import(TestInfrastructure.class)
 abstract class IntegrationTest {

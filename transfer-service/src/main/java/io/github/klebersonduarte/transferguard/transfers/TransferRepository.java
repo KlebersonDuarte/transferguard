@@ -122,8 +122,11 @@ class TransferRepository {
             .param("offset", (long) page * size)
             .query(StuckTransfer.class)
             .list();
-    long total = jdbc.sql("SELECT count(*)" + STUCK_FILTER).query(Long.class).single();
-    return PageResponse.of(stuck, page, size, total);
+    return PageResponse.of(stuck, page, size, countStuck());
+  }
+
+  long countStuck() {
+    return jdbc.sql("SELECT count(*)" + STUCK_FILTER).query(Long.class).single();
   }
 
   void changeStatus(

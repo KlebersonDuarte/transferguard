@@ -20,6 +20,10 @@ public class TopicReader {
   }
 
   public List<byte[]> read(String topic, String key) {
+    return messages(topic, key).stream().map(ConsumerRecord::value).toList();
+  }
+
+  public List<ConsumerRecord<String, byte[]>> messages(String topic, String key) {
     try (var consumer =
         new KafkaConsumer<>(
             Map.<String, Object>of("bootstrap.servers", kafka.getBootstrapServers()),
@@ -32,15 +36,15 @@ public class TopicReader {
       consumer.assign(partitions);
       consumer.seekToBeginning(partitions);
       Map<TopicPartition, Long> end = consumer.endOffsets(partitions);
-      List<byte[]> payloads = new ArrayList<>();
+      List<ConsumerRecord<String, byte[]>> messages = new ArrayList<>();
       while (partitions.stream().anyMatch(p -> consumer.position(p) < end.get(p))) {
         for (ConsumerRecord<String, byte[]> message : consumer.poll(Duration.ofMillis(200))) {
           if (key.equals(message.key())) {
-            payloads.add(message.value());
+            messages.add(message);
           }
         }
       }
-      return payloads;
+      return messages;
     }
   }
 }

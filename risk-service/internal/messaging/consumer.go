@@ -118,6 +118,8 @@ func (c *Consumer) processBatch(ctx context.Context, fetches kgo.Fetches) {
 }
 
 func (c *Consumer) process(ctx context.Context, record *kgo.Record) {
+	ctx, span := startReceive(ctx, record)
+	defer span.End()
 	transfer, err := decode(record.Value)
 	if err != nil {
 		c.discard(ctx, record, "InvalidMessageException", err)
@@ -167,10 +169,13 @@ func (c *Consumer) assessOnce(ctx context.Context, transfer risk.Transfer) (risk
 func (c *Consumer) discard(ctx context.Context, record *kgo.Record, errorType string, cause error) {
 	slog.Error("Message moved to the dead letter topic",
 		"topic", record.Topic, "partition", record.Partition, "offset", record.Offset, "error", cause)
+	markFailed(ctx, cause)
 	c.send(ctx, deadLetter(record, errorType))
 }
 
 func (c *Consumer) send(ctx context.Context, record *kgo.Record) {
+	ctx, span := startSend(ctx, record)
+	defer span.End()
 	for ctx.Err() == nil {
 		err := c.client.ProduceSync(ctx, record).FirstErr()
 		if err == nil {
