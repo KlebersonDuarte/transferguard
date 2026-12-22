@@ -25,6 +25,9 @@ class TransferRepository {
   private static final String CUSTOMER_FILTER =
       " WHERE customer_id = :customerId AND (:status::varchar IS NULL OR status = :status)";
 
+  private static final String STUCK_FILTER =
+      " FROM transfers WHERE status IN ('SETTLING', 'RELEASING') AND attempts >= 3";
+
   private final JdbcClient jdbc;
 
   TransferRepository(JdbcClient jdbc) {
@@ -107,6 +110,20 @@ class TransferRepository {
             .query(Long.class)
             .single();
     return PageResponse.of(transfers, page, size, total);
+  }
+
+  PageResponse<StuckTransfer> findStuck(int page, int size) {
+    List<StuckTransfer> stuck =
+        jdbc.sql(
+                "SELECT id, status, attempts, requested_at, updated_at"
+                    + STUCK_FILTER
+                    + " ORDER BY requested_at, id LIMIT :size OFFSET :offset")
+            .param("size", size)
+            .param("offset", (long) page * size)
+            .query(StuckTransfer.class)
+            .list();
+    long total = jdbc.sql("SELECT count(*)" + STUCK_FILTER).query(Long.class).single();
+    return PageResponse.of(stuck, page, size, total);
   }
 
   void changeStatus(

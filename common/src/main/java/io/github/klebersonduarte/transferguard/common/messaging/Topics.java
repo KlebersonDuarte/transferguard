@@ -1,5 +1,6 @@
 package io.github.klebersonduarte.transferguard.common.messaging;
 
+import java.util.List;
 import java.util.stream.Stream;
 import org.apache.kafka.clients.admin.NewTopic;
 import org.springframework.kafka.config.TopicBuilder;
@@ -11,6 +12,9 @@ public final class Topics {
   public static final String ACCOUNTS_EVENTS = "accounts.events";
   public static final String RISK_COMMANDS = "risk.commands";
   public static final String RISK_EVENTS = "risk.events";
+
+  public static final List<String> ALL =
+      List.of(ACCOUNTS_COMMANDS, ACCOUNTS_EVENTS, RISK_COMMANDS, RISK_EVENTS);
 
   public static final String DEAD_LETTER_SUFFIX = ".dlt";
 

@@ -10,7 +10,6 @@ class KafkaTopics {
 
   @Bean
   NewTopics topics() {
-    return Topics.withDeadLetters(
-        Topics.ACCOUNTS_COMMANDS, Topics.ACCOUNTS_EVENTS, Topics.RISK_COMMANDS, Topics.RISK_EVENTS);
+    return Topics.withDeadLetters(Topics.ALL.toArray(String[]::new));
   }
 }
