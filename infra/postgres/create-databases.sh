@@ -18,3 +18,4 @@ SQL
 
 create_service_database accounts "$ACCOUNTS_OWNER_PASSWORD" "$ACCOUNTS_APP_PASSWORD"
 create_service_database transfers "$TRANSFERS_OWNER_PASSWORD" "$TRANSFERS_APP_PASSWORD"
+create_service_database risk "$RISK_OWNER_PASSWORD" "$RISK_APP_PASSWORD"
