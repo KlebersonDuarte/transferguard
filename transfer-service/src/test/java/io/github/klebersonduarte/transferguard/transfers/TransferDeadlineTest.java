@@ -3,6 +3,7 @@ package io.github.klebersonduarte.transferguard.transfers;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
+import io.github.klebersonduarte.transferguard.common.messaging.Outbox;
 import io.github.klebersonduarte.transferguard.contracts.v1.AccountsCommand.CommandCase;
 import io.github.klebersonduarte.transferguard.contracts.v1.FundsReleased;
 import io.github.klebersonduarte.transferguard.contracts.v1.RiskEvent;
@@ -19,6 +20,7 @@ import org.springframework.transaction.support.TransactionOperations;
 class TransferDeadlineTest extends FlowTest {
 
   @Autowired TransferService service;
+  @Autowired Outbox outbox;
   @Autowired TransactionOperations transaction;
 
   private void makeOverdue(UUID transferId) {
@@ -42,6 +44,10 @@ class TransferDeadlineTest extends FlowTest {
                     .query(Integer.class)
                     .single()
                 == expected);
+  }
+
+  private void awaitCommandSent() {
+    await().atMost(Duration.ofSeconds(20)).until(() -> !outbox.hasUnsent(id));
   }
 
   private void sendReleased() {
@@ -95,8 +101,10 @@ class TransferDeadlineTest extends FlowTest {
     expectStatus(TransferStatus.PENDING_RISK);
     send(approved());
     expectStatus(TransferStatus.SETTLING);
+    awaitCommandSent();
     makeOverdue(id);
     awaitAttempts(1);
+    awaitCommandSent();
     makeOverdue(id);
     awaitAttempts(2);
     assertThat(currentStatus()).isEqualTo("SETTLING");
@@ -114,6 +122,7 @@ class TransferDeadlineTest extends FlowTest {
   void releaseIsRepeatedUntilItIsAnswered() {
     makeOverdue(id);
     expectStatus(TransferStatus.RELEASING);
+    awaitCommandSent();
     makeOverdue(id);
     awaitAttempts(1);
     sendReleased();
