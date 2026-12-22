@@ -7,7 +7,7 @@
     <parent>
         <groupId>io.github.klebersonduarte.transferguard</groupId>
         <artifactId>transferguard</artifactId>
-        <version>1.0.0</version>
+        <version>1.1.0</version>
     </parent>
 
     <artifactId>accounts-service</artifactId>

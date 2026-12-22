@@ -135,6 +135,7 @@ test('operator replays a failed message', async ({ page }) => {
   await message.getByRole('button', { name: 'Replay' }).click();
 
   await expect(page.getByText('Message replayed.')).toBeVisible();
+  await expect(message).toHaveCount(0);
   await page.getByRole('button', { name: 'Replayed' }).click();
   await expect(message).toContainText('By olivia');
 });
