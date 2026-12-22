@@ -8,7 +8,7 @@ RUN --mount=type=cache,target=/root/.m2,sharing=locked \
 FROM eclipse-temurin:25-jre-alpine
 ARG SERVICE
 WORKDIR /app
-RUN adduser -S -H app
+RUN apk add --no-cache gcompat && adduser -S -H app
 COPY --from=build /build/${SERVICE}/target/${SERVICE}.jar app.jar
 USER app
 ENTRYPOINT ["java", "-XX:MaxRAMPercentage=60", "-jar", "app.jar"]

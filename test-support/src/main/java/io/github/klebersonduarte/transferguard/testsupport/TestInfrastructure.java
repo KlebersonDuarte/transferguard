@@ -20,6 +20,8 @@ public class TestInfrastructure {
         .withEnv("ACCOUNTS_APP_PASSWORD", APP_PASSWORD)
         .withEnv("TRANSFERS_OWNER_PASSWORD", OWNER_PASSWORD)
         .withEnv("TRANSFERS_APP_PASSWORD", APP_PASSWORD)
+        .withEnv("RISK_OWNER_PASSWORD", OWNER_PASSWORD)
+        .withEnv("RISK_APP_PASSWORD", APP_PASSWORD)
         .withCopyFileToContainer(
             MountableFile.forHostPath("../infra/postgres/create-databases.sh"),
             "/docker-entrypoint-initdb.d/create-databases.sh");

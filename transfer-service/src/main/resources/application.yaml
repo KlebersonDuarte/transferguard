@@ -14,4 +14,9 @@ server:
 
 transferguard:
   database: transfers
-  simulated-risk: false
+  timings:
+    answer-deadline: 30s
+    first-retry: 5s
+    max-retry: 1m
+  watchdog:
+    interval: 1s

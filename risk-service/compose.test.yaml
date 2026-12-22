@@ -1,0 +1,63 @@
+name: transferguard-risk-test
+
+services:
+  postgres:
+    image: postgres:18.7-alpine
+    environment:
+      POSTGRES_PASSWORD: test
+      ACCOUNTS_OWNER_PASSWORD: test
+      ACCOUNTS_APP_PASSWORD: test
+      TRANSFERS_OWNER_PASSWORD: test
+      TRANSFERS_APP_PASSWORD: test
+      RISK_OWNER_PASSWORD: owner-test
+      RISK_APP_PASSWORD: app-test
+    volumes:
+      - ../infra/postgres:/docker-entrypoint-initdb.d:ro
+    tmpfs: /var/lib/postgresql
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres"]
+      interval: 1s
+      retries: 30
+
+  kafka:
+    image: apache/kafka:4.4.0
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@localhost:9093
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,CONTROLLER:PLAINTEXT
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_HEAP_OPTS: -Xms256m -Xmx256m
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server kafka:9092 > /dev/null 2>&1"]
+      interval: 2s
+      timeout: 10s
+      retries: 30
+
+  tests:
+    image: golang:1.27.5
+    working_dir: /src
+    command: go test -race -count=1 -tags=integration ./...
+    environment:
+      DB_HOST: postgres
+      DB_OWNER_PASSWORD: owner-test
+      DB_APP_PASSWORD: app-test
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+    volumes:
+      - .:/src
+      - go-modules:/go
+      - go-build:/root/.cache/go-build
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+
+volumes:
+  go-modules:
+  go-build:

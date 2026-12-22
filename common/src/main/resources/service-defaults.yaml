@@ -9,6 +9,10 @@ spring:
     url: ${spring.datasource.url}
     user: ${transferguard.database}_owner
     password: ${DB_OWNER_PASSWORD}
+  task:
+    scheduling:
+      pool:
+        size: 2
   kafka:
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
     producer:

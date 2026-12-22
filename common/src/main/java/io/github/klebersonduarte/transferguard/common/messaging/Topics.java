@@ -12,12 +12,18 @@ public final class Topics {
   public static final String RISK_COMMANDS = "risk.commands";
   public static final String RISK_EVENTS = "risk.events";
 
+  public static final String DEAD_LETTER_SUFFIX = ".dlt";
+
   private static final int PARTITIONS = 3;
 
   private Topics() {}
 
   public static String deadLetter(String topic) {
-    return topic + ".dlt";
+    return topic + DEAD_LETTER_SUFFIX;
+  }
+
+  static boolean isDeadLetter(String topic) {
+    return topic.endsWith(DEAD_LETTER_SUFFIX);
   }
 
   public static NewTopics withDeadLetters(String... names) {

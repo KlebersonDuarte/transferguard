@@ -1,12 +1,11 @@
 name: transferguard
 
-x-java-service: &java-service
+x-service: &service
   depends_on:
     postgres:
       condition: service_healthy
     kafka:
       condition: service_healthy
-  mem_limit: 512m
   restart: on-failure
 
 services:
@@ -18,6 +17,8 @@ services:
       ACCOUNTS_APP_PASSWORD: ${ACCOUNTS_APP_PASSWORD:?Copy .env.example to .env}
       TRANSFERS_OWNER_PASSWORD: ${TRANSFERS_OWNER_PASSWORD:?Add it from .env.example}
       TRANSFERS_APP_PASSWORD: ${TRANSFERS_APP_PASSWORD:?Add it from .env.example}
+      RISK_OWNER_PASSWORD: ${RISK_OWNER_PASSWORD:?Add it from .env.example}
+      RISK_APP_PASSWORD: ${RISK_APP_PASSWORD:?Add it from .env.example}
     volumes:
       - postgres-data:/var/lib/postgresql
       - ./infra/postgres:/docker-entrypoint-initdb.d:ro
@@ -57,7 +58,8 @@ services:
       retries: 20
 
   accounts-service:
-    <<: *java-service
+    <<: *service
+    mem_limit: 512m
     build:
       context: .
       args:
@@ -77,7 +79,8 @@ services:
       retries: 30
 
   transfer-service:
-    <<: *java-service
+    <<: *service
+    mem_limit: 512m
     build:
       context: .
       args:
@@ -87,11 +90,26 @@ services:
       DB_OWNER_PASSWORD: ${TRANSFERS_OWNER_PASSWORD}
       DB_APP_PASSWORD: ${TRANSFERS_APP_PASSWORD}
       KAFKA_BOOTSTRAP_SERVERS: kafka:9092
-      TRANSFERGUARD_SIMULATED_RISK: "true"
     ports:
       - "127.0.0.1:8082:8082"
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8082/actuator/health/readiness"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+
+  risk-service:
+    <<: *service
+    mem_limit: 128m
+    build: risk-service
+    environment:
+      DB_HOST: postgres
+      DB_OWNER_PASSWORD: ${RISK_OWNER_PASSWORD}
+      DB_APP_PASSWORD: ${RISK_APP_PASSWORD}
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      RISK_FREQUENCY_LIMIT: ${RISK_FREQUENCY_LIMIT:-5}
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8083/health/ready"]
       interval: 3s
       timeout: 3s
       retries: 30
