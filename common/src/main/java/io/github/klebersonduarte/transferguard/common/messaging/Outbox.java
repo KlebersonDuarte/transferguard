@@ -15,9 +15,11 @@ import org.springframework.transaction.annotation.Transactional;
 public class Outbox {
 
   private final JdbcClient jdbc;
+  private final MessageTracing tracing;
 
-  public Outbox(JdbcClient jdbc) {
+  Outbox(JdbcClient jdbc, MessageTracing tracing) {
     this.jdbc = jdbc;
+    this.tracing = tracing;
   }
 
   public boolean hasUnsent(UUID transferId) {
@@ -48,13 +50,14 @@ public class Outbox {
   private void insert(UUID messageId, String topic, String key, byte[] payload) {
     jdbc.sql(
             """
-            INSERT INTO outbox (message_id, topic, message_key, payload)
-            VALUES (:messageId, :topic, :key, :payload)
+            INSERT INTO outbox (message_id, topic, message_key, payload, trace_parent)
+            VALUES (:messageId, :topic, :key, :payload, :traceParent)
             """)
         .param("messageId", messageId)
         .param("topic", topic)
         .param("key", key)
         .param("payload", payload)
+        .param("traceParent", tracing.currentTraceParent())
         .update();
   }
 }
