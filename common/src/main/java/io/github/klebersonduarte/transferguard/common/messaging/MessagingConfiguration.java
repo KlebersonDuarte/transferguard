@@ -6,6 +6,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.dao.TransientDataAccessException;
+import org.springframework.kafka.KafkaException;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.kafka.listener.ConsumerRecordRecoverer;
 import org.springframework.kafka.listener.DefaultErrorHandler;
@@ -22,22 +23,29 @@ class MessagingConfiguration {
   private static final Logger LOG = LoggerFactory.getLogger(MessagingConfiguration.class);
 
   @Bean
-  DefaultErrorHandler kafkaErrorHandler(KafkaTemplate<String, byte[]> kafka) {
+  DefaultErrorHandler kafkaErrorHandler(
+      KafkaTemplate<String, byte[]> kafka, MissingTopics missingTopics) {
     var handler =
         new DefaultErrorHandler(
-            recoverWith(new DeadLetterPublisher(kafka)), new FixedBackOff(500, 2));
+            recoverWith(new DeadLetterPublisher(kafka), missingTopics), new FixedBackOff(500, 2));
     handler.setBackOffFunction(
         (message, failure) -> isDatabaseOutage(failure) ? untilDatabaseReturns() : null);
     handler.addNotRetryableExceptions(InvalidMessageException.class);
     return handler;
   }
 
-  private static ConsumerRecordRecoverer recoverWith(DeadLetterPublisher publisher) {
+  private static ConsumerRecordRecoverer recoverWith(
+      DeadLetterPublisher publisher, MissingTopics missingTopics) {
     return (message, failure) -> {
       if (Topics.isDeadLetter(message.topic())) {
         LOG.error("Dead letter not stored, it remains in {}", message, failure);
-      } else {
+        return;
+      }
+      try {
         publisher.accept(message, failure);
+      } catch (KafkaException e) {
+        missingTopics.create();
+        throw e;
       }
     };
   }

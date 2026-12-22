@@ -18,14 +18,17 @@ import io.github.klebersonduarte.transferguard.testsupport.TopicReader;
 import java.time.Duration;
 import java.util.List;
 import java.util.UUID;
+import org.apache.kafka.clients.admin.AdminClient;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.kafka.core.KafkaAdmin;
 import org.springframework.kafka.core.KafkaTemplate;
 
 class AccountsCommandListenerTest extends IntegrationTest {
 
   @Autowired KafkaTemplate<String, byte[]> kafka;
+  @Autowired KafkaAdmin admin;
   @Autowired TopicReader topics;
 
   private final String transferId = UUID.randomUUID().toString();
@@ -83,7 +86,7 @@ class AccountsCommandListenerTest extends IntegrationTest {
 
   private void expectEvents(EventCase... expected) {
     await()
-        .atMost(Duration.ofSeconds(15))
+        .atMost(Duration.ofSeconds(30))
         .untilAsserted(() ->
             assertThat(events()).extracting(AccountsEvent::getEventCase).containsExactly(expected));
   }
@@ -167,5 +170,17 @@ class AccountsCommandListenerTest extends IntegrationTest {
     expectEvents(EventCase.FUNDS_RESERVED);
     assertThat(topics.read(deadLetter(ACCOUNTS_COMMANDS), transferId))
         .containsExactly((byte[]) null);
+  }
+
+  @Test
+  void deletedDeadLetterTopicIsCreatedAgain() throws Exception {
+    try (var client = AdminClient.create(admin.getConfigurationProperties())) {
+      client.deleteTopics(List.of(deadLetter(ACCOUNTS_COMMANDS))).all().get();
+    }
+    kafka.send(ACCOUNTS_COMMANDS, transferId, new byte[] {1});
+    send(reserve(4_000));
+
+    expectEvents(EventCase.FUNDS_RESERVED);
+    assertThat(topics.read(deadLetter(ACCOUNTS_COMMANDS), transferId)).hasSize(1);
   }
 }

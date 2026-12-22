@@ -10,7 +10,6 @@ import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.kafka.KafkaException;
-import org.springframework.kafka.core.KafkaAdmin;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
@@ -26,7 +25,7 @@ class OutboxPublisher {
 
   private final JdbcClient jdbc;
   private final KafkaTemplate<String, byte[]> kafka;
-  private final KafkaAdmin admin;
+  private final MissingTopics missingTopics;
   private final TransactionOperations transaction;
 
   private enum Progress {
@@ -38,11 +37,11 @@ class OutboxPublisher {
   OutboxPublisher(
       JdbcClient jdbc,
       KafkaTemplate<String, byte[]> kafka,
-      KafkaAdmin admin,
+      MissingTopics missingTopics,
       TransactionOperations transaction) {
     this.jdbc = jdbc;
     this.kafka = kafka;
-    this.admin = admin;
+    this.missingTopics = missingTopics;
     this.transaction = transaction;
   }
 
@@ -54,18 +53,10 @@ class OutboxPublisher {
         progress = transaction.execute(status -> publishBatch());
       } while (progress == Progress.PUBLISHED);
       if (progress == Progress.BLOCKED) {
-        createMissingTopics();
+        missingTopics.create();
       }
     } catch (DataAccessException | TransactionException e) {
       LOG.warn("Outbox waiting for the database: {}", e.getClass().getSimpleName());
-    }
-  }
-
-  private void createMissingTopics() {
-    try {
-      admin.initialize();
-    } catch (IllegalStateException e) {
-      LOG.warn("Topics not checked, Kafka is unavailable");
     }
   }
 
