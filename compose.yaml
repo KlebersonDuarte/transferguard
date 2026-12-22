@@ -1,0 +1,43 @@
+name: transferguard
+
+services:
+  postgres:
+    image: postgres:18.7-alpine
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Copy .env.example to .env}
+      ACCOUNTS_OWNER_PASSWORD: ${ACCOUNTS_OWNER_PASSWORD:?Copy .env.example to .env}
+      ACCOUNTS_APP_PASSWORD: ${ACCOUNTS_APP_PASSWORD:?Copy .env.example to .env}
+    volumes:
+      - postgres-data:/var/lib/postgresql
+      - ./infra/postgres:/docker-entrypoint-initdb.d:ro
+    mem_limit: 512m
+    healthcheck:
+      # TCP, because the temporary server used during initialization only accepts sockets.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "accounts_db"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  accounts-service:
+    build:
+      context: .
+      dockerfile: accounts-service/Dockerfile
+    environment:
+      ACCOUNTS_DB_URL: jdbc:postgresql://postgres:5432/accounts_db
+      ACCOUNTS_OWNER_PASSWORD: ${ACCOUNTS_OWNER_PASSWORD}
+      ACCOUNTS_APP_PASSWORD: ${ACCOUNTS_APP_PASSWORD}
+      TRANSFERGUARD_DEMO_DATA: "true"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8081:8081"
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8081/actuator/health/readiness"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  postgres-data:
