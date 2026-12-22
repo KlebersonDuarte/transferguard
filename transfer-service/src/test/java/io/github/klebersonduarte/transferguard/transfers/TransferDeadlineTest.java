@@ -6,15 +6,20 @@ import static org.awaitility.Awaitility.await;
 import io.github.klebersonduarte.transferguard.contracts.v1.AccountsCommand.CommandCase;
 import io.github.klebersonduarte.transferguard.contracts.v1.FundsReleased;
 import io.github.klebersonduarte.transferguard.contracts.v1.RiskEvent;
-import io.github.klebersonduarte.transferguard.testsupport.Concurrently;
 import java.time.Duration;
 import java.util.UUID;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.transaction.support.TransactionOperations;
 
 class TransferDeadlineTest extends FlowTest {
 
   @Autowired TransferService service;
+  @Autowired TransactionOperations transaction;
 
   private void makeOverdue(UUID transferId) {
     jdbc.sql("UPDATE transfers SET due_at = now() WHERE id = ?").param(transferId).update();
@@ -118,31 +123,53 @@ class TransferDeadlineTest extends FlowTest {
   }
 
   @Test
-  void approvalAndDeadlineTogetherProduceOneCommand() throws Exception {
-    Concurrently.run(
-        30,
-        i ->
-            () -> {
-              UUID transferId = newTransfer();
-              service.fundsReserved(transferId);
-              makeOverdue(transferId);
-              service.riskApproved(transferId);
-              return transferId;
-            });
+  void approvalThatArrivesDuringTheExpirationIsIgnored() throws Exception {
+    service.fundsReserved(id);
+    try (var executor = Executors.newSingleThreadExecutor()) {
+      AtomicReference<Future<?>> approval = new AtomicReference<>();
+      transaction.executeWithoutResult(status -> {
+        makeOverdue(id);
+        service.handleOverdue(100);
+        approval.set(executor.submit(() -> service.riskApproved(id)));
+        await().atMost(Duration.ofSeconds(10)).until(this::someoneWaitsForALock);
+      });
+      approval.get().get(10, TimeUnit.SECONDS);
+    }
 
-    var commandsPerTransfer =
-        jdbc.sql(
-                """
-                SELECT count(DISTINCT o.id)
-                FROM transfers t
-                JOIN outbox o ON o.message_key = t.id::text AND o.topic = 'accounts.commands'
-                WHERE t.customer_id = ? AND t.id <> ?
-                GROUP BY t.id
-                """)
-            .param(customer)
-            .param(id)
-            .query(Long.class)
-            .list();
-    assertThat(commandsPerTransfer).hasSize(30).containsOnly(2L);
+    assertThat(history("toStatus"))
+        .containsExactly("PENDING_RESERVATION", "PENDING_RISK", "RELEASING");
+    expectCommands(CommandCase.RESERVE_FUNDS, CommandCase.RELEASE_FUNDS);
+  }
+
+  private boolean someoneWaitsForALock() {
+    return jdbc.sql("SELECT EXISTS (SELECT FROM pg_locks WHERE NOT granted)")
+        .query(Boolean.class)
+        .single();
+  }
+
+  @Test
+  void commandWaitingInTheOutboxIsNotRepeated() {
+    Long waiting =
+        transaction.execute(status -> {
+          UUID transferId = uncheckedNewTransfer();
+          for (int i = 0; i < 4; i++) {
+            makeOverdue(transferId);
+            service.handleOverdue(100);
+          }
+          return jdbc.sql("SELECT count(*) FROM outbox WHERE message_key = ?")
+              .param(transferId.toString())
+              .query(Long.class)
+              .single();
+        });
+
+    assertThat(waiting).isEqualTo(2);
+  }
+
+  private UUID uncheckedNewTransfer() {
+    try {
+      return newTransfer();
+    } catch (Exception e) {
+      throw new IllegalStateException(e);
+    }
   }
 }
