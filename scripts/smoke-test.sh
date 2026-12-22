@@ -1,10 +1,8 @@
 #!/usr/bin/env bash
-# Checks a running stack through HTTP. Usage: bash scripts/smoke-test.sh
 set -euo pipefail
 
 accounts="http://127.0.0.1:8081"
 
-# expect <description> <status> <text in body> <curl arguments...>
 expect() {
   local description=$1 status=$2 text=$3
   shift 3

@@ -6,7 +6,6 @@ import org.springframework.test.context.DynamicPropertyRegistrar;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.utility.MountableFile;
 
-/** Starts PostgreSQL with the same user setup as Compose. */
 @TestConfiguration(proxyBeanMethods = false)
 public class PostgresTestConfiguration {
 

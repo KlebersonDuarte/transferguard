@@ -6,7 +6,6 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
-/** The only place that changes a balance. Every debit has a credit of the same value. */
 @Component
 public class Ledger {
 
@@ -18,7 +17,6 @@ public class Ledger {
     this.accounts = accounts;
   }
 
-  /** The caller must already hold the lock on both accounts. */
   @Transactional(propagation = Propagation.MANDATORY)
   public void post(UUID transferId, UUID debitedId, UUID creditedId, long amountCents) {
     UUID postingId = UUID.randomUUID();

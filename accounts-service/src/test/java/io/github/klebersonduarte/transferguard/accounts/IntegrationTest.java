@@ -15,7 +15,6 @@ import org.springframework.context.annotation.Import;
 import org.springframework.core.env.Environment;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
-/** Every test ends by checking that the books still balance. */
 @SpringBootTest
 @AutoConfigureMockMvc
 @Import(PostgresTestConfiguration.class)
@@ -33,7 +32,6 @@ public abstract class IntegrationTest {
     return number;
   }
 
-  /** Blocking has no public operation yet, so the test acts as the database owner. */
   protected void block(String number) {
     try (Connection connection =
             DriverManager.getConnection(

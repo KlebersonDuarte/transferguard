@@ -5,7 +5,6 @@ import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBooleanProperty;
 import org.springframework.stereotype.Component;
 
-/** Fictitious customers for local demonstrations. Safe to run on every start. */
 @Component
 @ConditionalOnBooleanProperty("transferguard.demo-data")
 class DemoData implements ApplicationRunner {

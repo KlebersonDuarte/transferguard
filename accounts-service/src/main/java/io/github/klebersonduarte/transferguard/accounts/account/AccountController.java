@@ -15,7 +15,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-/** The customer header is temporary: the access token replaces it when login is added. */
 @RestController
 @RequestMapping("/api/v1/accounts")
 class AccountController {
