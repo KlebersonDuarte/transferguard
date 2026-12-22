@@ -154,6 +154,25 @@ services:
       timeout: 3s
       retries: 30
 
+  console:
+    build: console
+    depends_on:
+      keycloak:
+        condition: service_healthy
+      accounts-service:
+        condition: service_healthy
+      transfer-service:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:4200:8080"
+    mem_limit: 64m
+    restart: on-failure
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
   auditor:
     profiles: [tools]
     build: tools/auditor

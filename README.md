@@ -19,7 +19,7 @@ The project is built in parts. Each part is tested before the next one starts.
 | 3 | Risk analysis in Go, expiration and failed messages | Done |
 | 4 | Login and permissions with Keycloak | Done |
 | 5 | Tracing, metrics, auditor, load and chaos tests | Done |
-| 6 | Angular console | Planned |
+| 6 | Web console in Angular | Done |
 | 7 | Final documentation and demonstration | Planned |
 
 ## How a transfer works
@@ -61,6 +61,7 @@ A declined transfer releases the money instead of settling it. So does a transfe
 | `transfer-service` | Receives requests and coordinates each step |
 | `accounts-service` | Accounts, ledger and reservations |
 | `risk-service` | Risk rules, in Go |
+| `console` | Web pages for customers and the operator, in Angular |
 | `contracts` | Protobuf messages |
 | `common` | Outbox, inbox, access control and error handling shared by the services |
 | `test-support` | PostgreSQL, Kafka and access tokens for the tests |
@@ -87,7 +88,11 @@ Keycloak holds the demo users. All of them use the `DEMO_PASSWORD` value from `.
 | `carla` | 100003 | R$ 0.00 |
 | `diego` | 100004 | R$ 20,000.00 |
 
-`olivia` is the operator. She has no account and sees only the operations below.
+`olivia` is the operator. She has no account and sees only the operations.
+
+Open http://127.0.0.1:4200 and sign in as Ana. Send money to account 100002 and watch each step on the page. Yellow marks money that is still on its way. Olivia sees transfers that need attention and failed messages, which she can replay.
+
+## Use the API
 
 Sign in as Ana. The token is valid for 15 minutes.
 
@@ -147,6 +152,8 @@ Stop with `docker compose down`. Adding `-v` also deletes the data.
 
 Keycloak starts from `infra/keycloak/transferguard-realm.json` and keeps nothing else, so changes made in its screens are lost when the container is recreated.
 
+When a new version changes that file, load it with `docker compose up -d --wait --force-recreate --no-deps keycloak`.
+
 When a new version adds a database or a database user, add its passwords from `.env.example` to `.env` and run:
 
 ```powershell
@@ -196,6 +203,17 @@ The tests use a real PostgreSQL and Kafka started by Testcontainers. `.\mvnw.cmd
 docker compose -f risk-service/compose.test.yaml run --rm tests
 docker run --rm -v "${PWD}/tools/auditor:/src" -w /src golang:1.27.5 go test ./...
 ```
+
+The console tests need Node.js 24. The browser tests use the installed Chrome and the running stack:
+
+```powershell
+Set-Location console
+npm ci
+npm test
+npm run test:browser
+```
+
+The scripts below need Bash. On Windows, run them in Git Bash, because `bash` in PowerShell opens WSL.
 
 With the stack running, `bash scripts/smoke-test.sh` checks it through HTTP and `bash scripts/risk-outage-test.sh` stops `risk-service` to confirm that the money returns. The smoke test makes one risk-assessed transfer per run, so the frequency rule declines it after five runs in 10 minutes. Set `RISK_FREQUENCY_LIMIT=0` to disable the rule.
 

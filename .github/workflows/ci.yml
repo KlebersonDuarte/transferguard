@@ -53,8 +53,28 @@ jobs:
       - run: docker compose -f compose.test.yaml run --rm tests
         if: matrix.module == 'risk-service'
 
+  console:
+    name: Console build and tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: console
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: console/package-lock.json
+      - run: npm ci
+      - run: npm audit --audit-level=high
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+
   compose:
-    name: Compose smoke and chaos tests
+    name: Compose, browser and chaos tests
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -62,6 +82,14 @@ jobs:
       - run: cp .env.example .env
       - run: docker compose up -d --build --wait --wait-timeout 180
       - run: bash scripts/smoke-test.sh
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: console/package-lock.json
+      - name: Test the console in Chrome
+        working-directory: console
+        run: npm ci && npm run test:browser
       - run: bash scripts/risk-outage-test.sh
       - run: bash scripts/auditor-test.sh
       - run: bash scripts/chaos-test.sh 200

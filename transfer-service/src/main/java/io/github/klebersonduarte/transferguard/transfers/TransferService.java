@@ -238,5 +238,6 @@ class TransferService {
       Duration dueIn) {
     transfers.changeStatus(transfer.id(), status, pendingOutcome, reasonCodes, dueIn);
     transfers.recordStep(transfer.id(), transfer.status(), status, reasonCodes);
+    events.publishEvent(new TransferChanged(transfer.id()));
   }
 }
