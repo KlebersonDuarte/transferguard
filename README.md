@@ -8,19 +8,21 @@ A transfer passes through several services, and any of them can stop halfway. Tr
 
 All accounts, people and money are fictitious. The project runs locally.
 
-## Status
+![A transfer on hold while the risk service is stopped](docs/images/transfer-on-hold.png)
 
-The project is built in parts. Each part is tested before the next one starts.
+Built with Java 25, Spring Boot, Go, Kafka, PostgreSQL, Keycloak, Angular, OpenTelemetry and Docker Compose.
 
-| Part | Content | Status |
-|---|---|---|
-| 1 | Accounts, ledger, reservations, balance and statement | Done |
-| 2 | Transfers through Kafka | Done |
-| 3 | Risk analysis in Go, expiration and failed messages | Done |
-| 4 | Login and permissions with Keycloak | Done |
-| 5 | Tracing, metrics, auditor, load and chaos tests | Done |
-| 6 | Web console in Angular | Done |
-| 7 | Final documentation and demonstration | Planned |
+## Results
+
+Measured on one development computer.
+
+| Test | Result |
+|---|---|
+| 1,000 transfers while five components were killed one by one | Every transfer finished, and no money was lost, duplicated or stuck |
+| 100 reservations at the same time with money for 10 | Exactly 10 accepted |
+| 50 requests per second for one minute | 95% accepted within 15 ms |
+| Risk service stopped | The money returned after 30 seconds |
+| Data changed by hand in four ways | The auditor noticed all four |
 
 ## How a transfer works
 
@@ -167,6 +169,8 @@ Grafana is optional and needs about 1.3 GB of memory. Uncomment `COMPOSE_PATH_SE
 
 Open http://127.0.0.1:3000. The dashboard shows finished transfers, waiting times and messages that need attention. Each row of **Recent transfers** opens the path of one transfer through both Java services, Kafka and the Go service. To find a transfer by its ID, search Tempo for `{ span.transfer.id = "<id>" }`.
 
+![Dashboard during a load test](docs/images/dashboard.png)
+
 The trace continues after a restart, because its context is stored with each message in the outbox. Log lines carry the same trace ID.
 
 To remove Grafana, comment the two lines again and run `docker compose up -d --remove-orphans`.
@@ -241,3 +245,9 @@ After changing a message in `contracts`, run `bash scripts/generate-go-contracts
 - **Fixed lock order.** Accounts are always locked in the same order, so opposite transfers do not block each other.
 - **Append-only ledger.** The service connects with a database user that cannot change or delete ledger entries. A separate user runs migrations.
 - **Whole cents.** Amounts are 64-bit integers, never floating point.
+
+## Limits
+
+- Kafka and PostgreSQL run as single instances, so a transfer waits while one of them is down.
+- Everything runs over HTTP on one computer. A real deployment needs TLS and managed secrets.
+- An access token stays valid for up to 5 minutes after signing out of the console.
