@@ -12,6 +12,7 @@ import io.github.klebersonduarte.transferguard.contracts.v1.ReleaseFunds;
 import io.github.klebersonduarte.transferguard.contracts.v1.ReserveFunds;
 import io.github.klebersonduarte.transferguard.contracts.v1.RiskCommand;
 import io.github.klebersonduarte.transferguard.contracts.v1.SettleFunds;
+import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -29,17 +30,19 @@ class TransferService {
 
   private final TransferRepository transfers;
   private final Outbox outbox;
+  private final TransferTimings timings;
 
-  TransferService(TransferRepository transfers, Outbox outbox) {
+  TransferService(TransferRepository transfers, Outbox outbox, TransferTimings timings) {
     this.transfers = transfers;
     this.outbox = outbox;
+    this.timings = timings;
   }
 
   record Submission(Transfer transfer, boolean isNew) {}
 
   @Transactional
   public Submission submit(TransferOrder order) {
-    Optional<Transfer> created = transfers.insert(order);
+    Optional<Transfer> created = transfers.insert(order, timings.answerDeadline());
     if (created.isPresent()) {
       start(created.get());
       return new Submission(created.get(), true);
@@ -60,7 +63,7 @@ class TransferService {
         id,
         TransferStatus.PENDING_RESERVATION,
         transfer -> {
-          change(transfer, TransferStatus.PENDING_RISK, List.of());
+          change(transfer, TransferStatus.PENDING_RISK, List.of(), timings.answerDeadline());
           requestAssessment(transfer);
         });
   }
@@ -70,7 +73,7 @@ class TransferService {
     advance(
         id,
         TransferStatus.PENDING_RESERVATION,
-        transfer -> change(transfer, TransferStatus.DECLINED, List.of(reasonCode)));
+        transfer -> finish(transfer, TransferStatus.DECLINED, List.of(reasonCode)));
   }
 
   @Transactional
@@ -79,15 +82,8 @@ class TransferService {
         id,
         TransferStatus.PENDING_RISK,
         transfer -> {
-          change(transfer, TransferStatus.SETTLING, List.of());
-          outbox.add(
-              ACCOUNTS_COMMANDS,
-              id,
-              metadata ->
-                  AccountsCommand.newBuilder()
-                      .setMetadata(metadata)
-                      .setSettleFunds(SettleFunds.getDefaultInstance())
-                      .build());
+          change(transfer, TransferStatus.SETTLING, List.of(), timings.retryAfter(0));
+          requestSettlement(id);
         });
   }
 
@@ -96,17 +92,7 @@ class TransferService {
     advance(
         id,
         TransferStatus.PENDING_RISK,
-        transfer -> {
-          change(transfer, TransferStatus.RELEASING, reasonCodes);
-          outbox.add(
-              ACCOUNTS_COMMANDS,
-              id,
-              metadata ->
-                  AccountsCommand.newBuilder()
-                      .setMetadata(metadata)
-                      .setReleaseFunds(ReleaseFunds.getDefaultInstance())
-                      .build());
-        });
+        transfer -> release(transfer, TransferStatus.DECLINED, reasonCodes));
   }
 
   @Transactional
@@ -114,7 +100,7 @@ class TransferService {
     advance(
         id,
         TransferStatus.SETTLING,
-        transfer -> change(transfer, TransferStatus.COMPLETED, List.of()));
+        transfer -> finish(transfer, TransferStatus.COMPLETED, List.of()));
   }
 
   @Transactional
@@ -122,7 +108,41 @@ class TransferService {
     advance(
         id,
         TransferStatus.RELEASING,
-        transfer -> change(transfer, TransferStatus.DECLINED, transfer.reasonCodes()));
+        transfer -> finish(transfer, transfer.pendingOutcome(), transfer.reasonCodes()));
+  }
+
+  @Transactional
+  public int handleOverdue(int limit) {
+    List<Transfer> overdue = transfers.lockOverdue(limit);
+    overdue.forEach(this::handleOverdue);
+    return overdue.size();
+  }
+
+  private void handleOverdue(Transfer transfer) {
+    switch (transfer.status()) {
+      case PENDING_RESERVATION, PENDING_RISK ->
+          release(transfer, TransferStatus.EXPIRED, List.of("PROCESSING_TIMEOUT"));
+      case SETTLING -> {
+        scheduleRetry(transfer);
+        requestSettlement(transfer.id());
+      }
+      case RELEASING -> {
+        scheduleRetry(transfer);
+        requestRelease(transfer.id());
+      }
+      case COMPLETED, DECLINED, EXPIRED ->
+          throw new IllegalStateException("Finished transfers have no deadline");
+    }
+  }
+
+  private void scheduleRetry(Transfer transfer) {
+    LOG.warn("Repeating {} for transfer {}", transfer.status(), transfer.id());
+    transfers.scheduleRetry(transfer.id(), timings.retryAfter(transfer.attempts() + 1));
+  }
+
+  private void release(Transfer transfer, TransferStatus outcome, List<String> reasonCodes) {
+    move(transfer, TransferStatus.RELEASING, outcome, reasonCodes, timings.retryAfter(0));
+    requestRelease(transfer.id());
   }
 
   private void start(Transfer transfer) {
@@ -139,6 +159,28 @@ class TransferService {
                         .setSourceAccountNumber(transfer.sourceAccountNumber())
                         .setDestinationAccountNumber(transfer.destinationAccountNumber())
                         .setAmountCents(transfer.amountCents()))
+                .build());
+  }
+
+  private void requestSettlement(UUID id) {
+    outbox.add(
+        ACCOUNTS_COMMANDS,
+        id,
+        metadata ->
+            AccountsCommand.newBuilder()
+                .setMetadata(metadata)
+                .setSettleFunds(SettleFunds.getDefaultInstance())
+                .build());
+  }
+
+  private void requestRelease(UUID id) {
+    outbox.add(
+        ACCOUNTS_COMMANDS,
+        id,
+        metadata ->
+            AccountsCommand.newBuilder()
+                .setMetadata(metadata)
+                .setReleaseFunds(ReleaseFunds.getDefaultInstance())
                 .build());
   }
 
@@ -169,8 +211,22 @@ class TransferService {
             () -> LOG.info("Ignored an event for transfer {}, which is not {}", id, expected));
   }
 
-  private void change(Transfer transfer, TransferStatus status, List<String> reasonCodes) {
-    transfers.changeStatus(transfer.id(), status, reasonCodes);
+  private void change(
+      Transfer transfer, TransferStatus status, List<String> reasonCodes, Duration dueIn) {
+    move(transfer, status, null, reasonCodes, dueIn);
+  }
+
+  private void finish(Transfer transfer, TransferStatus status, List<String> reasonCodes) {
+    move(transfer, status, null, reasonCodes, null);
+  }
+
+  private void move(
+      Transfer transfer,
+      TransferStatus status,
+      TransferStatus pendingOutcome,
+      List<String> reasonCodes,
+      Duration dueIn) {
+    transfers.changeStatus(transfer.id(), status, pendingOutcome, reasonCodes, dueIn);
     transfers.recordStep(transfer.id(), transfer.status(), status, reasonCodes);
   }
 }

@@ -6,5 +6,6 @@ enum TransferStatus {
   SETTLING,
   RELEASING,
   COMPLETED,
-  DECLINED
+  DECLINED,
+  EXPIRED
 }

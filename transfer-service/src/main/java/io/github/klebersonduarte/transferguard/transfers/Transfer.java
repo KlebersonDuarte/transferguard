@@ -12,6 +12,8 @@ record Transfer(
     long amountCents,
     TransferStatus status,
     List<String> reasonCodes,
+    TransferStatus pendingOutcome,
+    int attempts,
     Instant requestedAt,
     Instant updatedAt) {
 

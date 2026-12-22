@@ -3,6 +3,7 @@ package io.github.klebersonduarte.transferguard.transfers;
 import io.github.klebersonduarte.transferguard.common.web.PageResponse;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.util.List;
@@ -17,7 +18,7 @@ class TransferRepository {
   private static final String SELECT =
       """
       SELECT id, customer_id, source_account_number, destination_account_number, amount_cents,
-          status, reason_codes, requested_at, updated_at
+          status, reason_codes, pending_outcome, attempts, requested_at, updated_at
       FROM transfers
       """;
 
@@ -30,15 +31,17 @@ class TransferRepository {
     this.jdbc = jdbc;
   }
 
-  Optional<Transfer> insert(TransferOrder order) {
+  Optional<Transfer> insert(TransferOrder order, Duration dueIn) {
     return jdbc.sql(
             """
             INSERT INTO transfers (id, customer_id, idempotency_key, source_account_number,
-                destination_account_number, amount_cents, status)
-            VALUES (:id, :customerId, :key, :source, :destination, :amount, :status)
+                destination_account_number, amount_cents, status, due_at)
+            VALUES (:id, :customerId, :key, :source, :destination, :amount, :status,
+                now() + make_interval(secs => :dueIn::float8))
             ON CONFLICT (customer_id, idempotency_key) DO NOTHING
             RETURNING id, customer_id, source_account_number, destination_account_number,
-                amount_cents, status, reason_codes, requested_at, updated_at
+                amount_cents, status, reason_codes, pending_outcome, attempts, requested_at,
+                updated_at
             """)
         .param("id", UUID.randomUUID())
         .param("customerId", order.customerId())
@@ -47,6 +50,7 @@ class TransferRepository {
         .param("destination", order.destinationAccountNumber())
         .param("amount", order.amountCents())
         .param("status", TransferStatus.PENDING_RESERVATION.name())
+        .param("dueIn", seconds(dueIn))
         .query(TransferRepository::toTransfer)
         .optional();
   }
@@ -74,6 +78,14 @@ class TransferRepository {
         .optional();
   }
 
+  List<Transfer> lockOverdue(int limit) {
+    return jdbc.sql(
+            SELECT + " WHERE due_at <= now() ORDER BY due_at LIMIT :limit FOR UPDATE SKIP LOCKED")
+        .param("limit", limit)
+        .query(TransferRepository::toTransfer)
+        .list();
+  }
+
   PageResponse<Transfer> findByCustomer(
       String customerId, TransferStatus status, int page, int size) {
     String statusName = status == null ? null : status.name();
@@ -97,14 +109,35 @@ class TransferRepository {
     return PageResponse.of(transfers, page, size, total);
   }
 
-  void changeStatus(UUID id, TransferStatus status, List<String> reasonCodes) {
+  void changeStatus(
+      UUID id,
+      TransferStatus status,
+      TransferStatus pendingOutcome,
+      List<String> reasonCodes,
+      Duration dueIn) {
     jdbc.sql(
             """
-            UPDATE transfers SET status = :status, reason_codes = :reasons, updated_at = now()
+            UPDATE transfers
+            SET status = :status, pending_outcome = :outcome, reason_codes = :reasons,
+                due_at = now() + make_interval(secs => :dueIn::float8), attempts = 0, updated_at = now()
             WHERE id = :id
             """)
         .param("status", status.name())
+        .param("outcome", pendingOutcome == null ? null : pendingOutcome.name())
         .param("reasons", reasonCodes.toArray(String[]::new))
+        .param("dueIn", seconds(dueIn))
+        .param("id", id)
+        .update();
+  }
+
+  void scheduleRetry(UUID id, Duration dueIn) {
+    jdbc.sql(
+            """
+            UPDATE transfers
+            SET attempts = attempts + 1, due_at = now() + make_interval(secs => :dueIn::float8)
+            WHERE id = :id
+            """)
+        .param("dueIn", seconds(dueIn))
         .param("id", id)
         .update();
   }
@@ -147,8 +180,14 @@ class TransferRepository {
         rs.getLong("amount_cents"),
         toStatus(rs.getString("status")),
         toList(rs, "reason_codes"),
+        toStatus(rs.getString("pending_outcome")),
+        rs.getInt("attempts"),
         toInstant(rs, "requested_at"),
         toInstant(rs, "updated_at"));
+  }
+
+  private static Double seconds(Duration duration) {
+    return duration == null ? null : duration.toMillis() / 1000.0;
   }
 
   private static TransferStatus toStatus(String name) {
