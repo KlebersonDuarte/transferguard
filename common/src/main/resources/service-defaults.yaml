@@ -24,6 +24,9 @@ spring:
       group-id: ${spring.application.name}
       value-deserializer: org.apache.kafka.common.serialization.ByteArrayDeserializer
       auto-offset-reset: earliest
+      heartbeat-interval: 3s
+      properties:
+        session.timeout.ms: 10000
     listener:
       concurrency: 3
 
