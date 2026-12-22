@@ -32,32 +32,39 @@ jobs:
           path: "**/target/surefire-reports"
 
   go:
-    name: Go build and tests
+    name: Go build and tests (${{ matrix.module }})
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    strategy:
+      matrix:
+        module: [risk-service, tools/auditor]
     defaults:
       run:
-        working-directory: risk-service
+        working-directory: ${{ matrix.module }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v7
         with:
-          go-version-file: risk-service/go.mod
-          cache-dependency-path: risk-service/go.sum
+          go-version-file: ${{ matrix.module }}/go.mod
+          cache-dependency-path: ${{ matrix.module }}/go.sum
       - run: docker run --rm -v "$PWD:/src" -w /src golangci/golangci-lint:v2.16.0 golangci-lint run --build-tags integration ./...
       - run: go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
+      - run: go test ./...
       - run: docker compose -f compose.test.yaml run --rm tests
+        if: matrix.module == 'risk-service'
 
   compose:
-    name: Compose smoke test
+    name: Compose smoke and chaos tests
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
       - run: cp .env.example .env
       - run: docker compose up -d --build --wait --wait-timeout 180
       - run: bash scripts/smoke-test.sh
       - run: bash scripts/risk-outage-test.sh
+      - run: bash scripts/auditor-test.sh
+      - run: bash scripts/chaos-test.sh 200
       - name: Scan the images for known vulnerabilities
         run: bash scripts/scan-images.sh
       - run: docker compose logs --no-color

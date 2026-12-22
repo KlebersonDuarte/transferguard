@@ -18,7 +18,7 @@ The project is built in parts. Each part is tested before the next one starts.
 | 2 | Transfers through Kafka | Done |
 | 3 | Risk analysis in Go, expiration and failed messages | Done |
 | 4 | Login and permissions with Keycloak | Done |
-| 5 | Tracing, auditor, failure and load tests | Planned |
+| 5 | Tracing, metrics, auditor, load and chaos tests | Done |
 | 6 | Angular console | Planned |
 | 7 | Final documentation and demonstration | Planned |
 
@@ -64,7 +64,8 @@ A declined transfer releases the money instead of settling it. So does a transfe
 | `contracts` | Protobuf messages |
 | `common` | Outbox, inbox, access control and error handling shared by the services |
 | `test-support` | PostgreSQL, Kafka and access tokens for the tests |
-| `infra` | Databases, and the Keycloak users, roles and clients |
+| `tools` | Auditor, in Go, and the k6 load scripts |
+| `infra` | Databases, the Keycloak users, roles and clients, and the Grafana dashboard |
 
 ## Run
 
@@ -146,12 +147,40 @@ Stop with `docker compose down`. Adding `-v` also deletes the data.
 
 Keycloak starts from `infra/keycloak/transferguard-realm.json` and keeps nothing else, so changes made in its screens are lost when the container is recreated.
 
-When a new version adds a database, add its passwords from `.env.example` to `.env` and run:
+When a new version adds a database or a database user, add its passwords from `.env.example` to `.env` and run:
 
 ```powershell
 docker compose up -d --wait postgres
 docker compose exec postgres sh /docker-entrypoint-initdb.d/create-databases.sh
 ```
+
+## Follow a transfer
+
+Grafana is optional and needs about 1.3 GB of memory. Uncomment `COMPOSE_PATH_SEPARATOR` and `COMPOSE_FILE` in `.env`, then run `docker compose up -d --wait` again.
+
+Open http://127.0.0.1:3000. The dashboard shows finished transfers, waiting times and messages that need attention. Each row of **Recent transfers** opens the path of one transfer through both Java services, Kafka and the Go service. To find a transfer by its ID, search Tempo for `{ span.transfer.id = "<id>" }`.
+
+The trace continues after a restart, because its context is stored with each message in the outbox. Log lines carry the same trace ID.
+
+To remove Grafana, comment the two lines again and run `docker compose up -d --remove-orphans`.
+
+## Check the money
+
+```powershell
+docker compose run --rm auditor
+```
+
+The auditor is a separate program that shares no code with the services. Its database user can only read the columns it compares. It waits for unfinished transfers and then checks that:
+
+- every posting and the whole ledger add up to zero
+- each balance equals the sum of its entries
+- each reserved amount equals the active reservations
+- every transfer has a final outcome
+- completed transfers moved the exact amount once, between the right accounts
+- declined and expired transfers moved nothing
+- all money movements belong to a known transfer
+
+It exits with 0 when everything matches, 1 when it finds a difference and 2 when it could not check. Use `-live` to check only the ledger while transfers are running.
 
 ## Test
 
@@ -165,9 +194,18 @@ The tests use a real PostgreSQL and Kafka started by Testcontainers. `.\mvnw.cmd
 
 ```powershell
 docker compose -f risk-service/compose.test.yaml run --rm tests
+docker run --rm -v "${PWD}/tools/auditor:/src" -w /src golang:1.27.5 go test ./...
 ```
 
 With the stack running, `bash scripts/smoke-test.sh` checks it through HTTP and `bash scripts/risk-outage-test.sh` stops `risk-service` to confirm that the money returns. The smoke test makes one risk-assessed transfer per run, so the frequency rule declines it after five runs in 10 minutes. Set `RISK_FREQUENCY_LIMIT=0` to disable the rule.
+
+| Script | What it proves |
+|---|---|
+| `bash scripts/auditor-test.sh` | The auditor notices data changed by hand. The data is restored afterwards |
+| `bash scripts/load-test.sh 50 60s` | 95% of the requests are accepted within 300 ms at 50 per second |
+| `bash scripts/chaos-test.sh 1000` | 1,000 transfers survive while the three services, Kafka and PostgreSQL are killed one by one |
+
+These scripts move money between the demo accounts. The load and chaos tests turn the frequency rule off while they run, because they exceed it on purpose, and end with a full audit.
 
 `bash scripts/scan-images.sh` checks the built images for known vulnerabilities.
 
