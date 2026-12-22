@@ -15,6 +15,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MvcResult;
 
@@ -59,7 +60,7 @@ class TransferApiTest extends IntegrationTest {
 
     mvc.perform(
             post("/api/v1/transfers")
-                .header("X-Customer-Id", "other-" + customer)
+                .header(HttpHeaders.AUTHORIZATION, tokens.customer("other-" + customer))
                 .header("Idempotency-Key", "key-1")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(order(99)))
@@ -117,7 +118,7 @@ class TransferApiTest extends IntegrationTest {
   void requiresAValidIdempotencyKey() throws Exception {
     mvc.perform(
             post("/api/v1/transfers")
-                .header("X-Customer-Id", customer)
+                .header(HttpHeaders.AUTHORIZATION, tokens.customer(customer))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(order(1)))
         .andExpect(status().isBadRequest());

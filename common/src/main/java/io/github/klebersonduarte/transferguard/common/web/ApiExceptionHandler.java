@@ -8,6 +8,9 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authentication.AuthenticationServiceException;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.transaction.TransactionException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -24,13 +27,28 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     return problem(exception.status(), exception.code(), exception.getMessage());
   }
 
-  @ExceptionHandler({DataAccessResourceFailureException.class, TransactionException.class})
+  @ExceptionHandler({
+    DataAccessResourceFailureException.class,
+    TransactionException.class,
+    AuthenticationServiceException.class
+  })
   ProblemDetail handleOutage(RuntimeException exception) {
-    LOG.warn("Database unavailable: {}", exception.getClass().getSimpleName());
+    LOG.warn("Dependency unavailable: {}", exception.getClass().getSimpleName());
     return problem(
         HttpStatus.SERVICE_UNAVAILABLE,
         codeFor(HttpStatus.SERVICE_UNAVAILABLE),
         "The service is temporarily unavailable.");
+  }
+
+  @ExceptionHandler
+  ProblemDetail handle(AuthenticationException exception) {
+    return problem(HttpStatus.UNAUTHORIZED, "UNAUTHENTICATED", "A valid access token is required.");
+  }
+
+  @ExceptionHandler
+  ProblemDetail handle(AccessDeniedException exception) {
+    return problem(
+        HttpStatus.FORBIDDEN, codeFor(HttpStatus.FORBIDDEN), "Your role does not allow this.");
   }
 
   @ExceptionHandler

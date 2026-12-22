@@ -37,6 +37,15 @@ public class Outbox {
             .setTransferId(transferId.toString())
             .setOccurredAt(Timestamps.fromMillis(Instant.now().toEpochMilli()))
             .build();
+    insert(messageId, topic, transferId.toString(), message.apply(metadata).toByteArray());
+  }
+
+  @Transactional(propagation = Propagation.MANDATORY)
+  public void resend(UUID messageId, String topic, String key, byte[] payload) {
+    insert(messageId, topic, key, payload);
+  }
+
+  private void insert(UUID messageId, String topic, String key, byte[] payload) {
     jdbc.sql(
             """
             INSERT INTO outbox (message_id, topic, message_key, payload)
@@ -44,8 +53,8 @@ public class Outbox {
             """)
         .param("messageId", messageId)
         .param("topic", topic)
-        .param("key", transferId.toString())
-        .param("payload", message.apply(metadata).toByteArray())
+        .param("key", key)
+        .param("payload", payload)
         .update();
   }
 }

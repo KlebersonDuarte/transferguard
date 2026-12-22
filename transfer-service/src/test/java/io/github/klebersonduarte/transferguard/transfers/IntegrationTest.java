@@ -5,11 +5,13 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 
 import com.jayway.jsonpath.JsonPath;
 import io.github.klebersonduarte.transferguard.testsupport.TestInfrastructure;
+import io.github.klebersonduarte.transferguard.testsupport.TokenIssuer;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
@@ -21,20 +23,23 @@ import org.springframework.test.web.servlet.ResultActions;
 abstract class IntegrationTest {
 
   @Autowired MockMvc mvc;
+  @Autowired TokenIssuer tokens;
 
   final String customer = "customer-" + UUID.randomUUID();
 
   ResultActions submit(String key, String body) throws Exception {
     return mvc.perform(
         post("/api/v1/transfers")
-            .header("X-Customer-Id", customer)
+            .header(HttpHeaders.AUTHORIZATION, tokens.customer(customer))
             .header("Idempotency-Key", key)
             .contentType(MediaType.APPLICATION_JSON)
             .content(body));
   }
 
   ResultActions getAs(String customerId, String path) throws Exception {
-    return mvc.perform(get("/api/v1/transfers" + path).header("X-Customer-Id", customerId));
+    return mvc.perform(
+        get("/api/v1/transfers" + path)
+            .header(HttpHeaders.AUTHORIZATION, tokens.customer(customerId)));
   }
 
   static String order(long amountCents) {

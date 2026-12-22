@@ -17,7 +17,7 @@ The project is built in parts. Each part is tested before the next one starts.
 | 1 | Accounts, ledger, reservations, balance and statement | Done |
 | 2 | Transfers through Kafka | Done |
 | 3 | Risk analysis in Go, expiration and failed messages | Done |
-| 4 | Login and permissions with Keycloak | Planned |
+| 4 | Login and permissions with Keycloak | Done |
 | 5 | Tracing, auditor, failure and load tests | Planned |
 | 6 | Angular console | Planned |
 | 7 | Final documentation and demonstration | Planned |
@@ -62,8 +62,9 @@ A declined transfer releases the money instead of settling it. So does a transfe
 | `accounts-service` | Accounts, ledger and reservations |
 | `risk-service` | Risk rules, in Go |
 | `contracts` | Protobuf messages |
-| `common` | Outbox, inbox and error handling shared by the services |
-| `test-support` | PostgreSQL and Kafka for the tests |
+| `common` | Outbox, inbox, access control and error handling shared by the services |
+| `test-support` | PostgreSQL, Kafka and access tokens for the tests |
+| `infra` | Databases, and the Keycloak users, roles and clients |
 
 ## Run
 
@@ -76,6 +77,8 @@ docker compose up -d --build --wait
 
 Replace the example passwords in `.env` before the first start. Ports accept connections from this computer only.
 
+Keycloak holds the demo users. All of them use the `DEMO_PASSWORD` value from `.env`.
+
 | Customer | Account | Opening balance |
 |---|---|---|
 | `ana` | 100001 | R$ 2,500.00 |
@@ -83,14 +86,24 @@ Replace the example passwords in `.env` before the first start. Ports accept con
 | `carla` | 100003 | R$ 0.00 |
 | `diego` | 100004 | R$ 20,000.00 |
 
-Until login is added in part 4, the `X-Customer-Id` header identifies the customer. It is not a security control.
+`olivia` is the operator. She has no account and sees only the operations below.
+
+Sign in as Ana. The token is valid for 15 minutes.
+
+```powershell
+function Get-Token($user) {
+    $password = (Select-String '^DEMO_PASSWORD=(.*)' .env).Matches.Groups[1].Value
+    (curl.exe -s http://127.0.0.1:8180/realms/transferguard/protocol/openid-connect/token -d grant_type=password -d client_id=transferguard-cli -d username=$user --data-urlencode "password=$password" | ConvertFrom-Json).access_token
+}
+$ana = Get-Token ana
+```
 
 Send R$ 150.00 from Ana to Bruno. Amounts are in cents.
 
 ```powershell
-'{"sourceAccountNumber":"100001","destinationAccountNumber":"100002","amountCents":15000}' | curl.exe -i http://127.0.0.1:8082/api/v1/transfers -H "X-Customer-Id: ana" -H "Idempotency-Key: first-transfer" -H "Content-Type: application/json" --data-binary "@-"
-curl.exe -H "X-Customer-Id: ana" http://127.0.0.1:8082/api/v1/transfers
-curl.exe -H "X-Customer-Id: ana" http://127.0.0.1:8081/api/v1/accounts/100001
+'{"sourceAccountNumber":"100001","destinationAccountNumber":"100002","amountCents":15000}' | curl.exe -i http://127.0.0.1:8082/api/v1/transfers -H "Authorization: Bearer $ana" -H "Idempotency-Key: first-transfer" -H "Content-Type: application/json" --data-binary "@-"
+curl.exe -H "Authorization: Bearer $ana" http://127.0.0.1:8082/api/v1/transfers
+curl.exe -H "Authorization: Bearer $ana" http://127.0.0.1:8081/api/v1/accounts/100001
 ```
 
 The request returns 202 while the transfer is still running. The list shows it as `COMPLETED` about a second later. Repeating the first command returns 200 with the same transfer, and the money moves only once.
@@ -98,9 +111,25 @@ The request returns 202 while the transfer is still running. The list shows it a
 Diego has enough money for R$ 6,000.00, but the risk rules decline it:
 
 ```powershell
-'{"sourceAccountNumber":"100004","destinationAccountNumber":"100002","amountCents":600000}' | curl.exe -i http://127.0.0.1:8082/api/v1/transfers -H "X-Customer-Id: diego" -H "Idempotency-Key: risky-transfer" -H "Content-Type: application/json" --data-binary "@-"
-curl.exe -H "X-Customer-Id: diego" http://127.0.0.1:8082/api/v1/transfers
+$diego = Get-Token diego
+'{"sourceAccountNumber":"100004","destinationAccountNumber":"100002","amountCents":600000}' | curl.exe -i http://127.0.0.1:8082/api/v1/transfers -H "Authorization: Bearer $diego" -H "Idempotency-Key: risky-transfer" -H "Content-Type: application/json" --data-binary "@-"
+curl.exe -H "Authorization: Bearer $diego" http://127.0.0.1:8082/api/v1/transfers
 ```
+
+The operator reviews transfers that keep retrying and messages that could not be processed. Sending a message again returns 202 the first time and 409 after that.
+
+```powershell
+$olivia = Get-Token olivia
+curl.exe -H "Authorization: Bearer $olivia" http://127.0.0.1:8082/api/v1/operations/transfers
+curl.exe -H "Authorization: Bearer $olivia" "http://127.0.0.1:8082/api/v1/operations/dead-letters?status=OPEN"
+curl.exe -X POST -H "Authorization: Bearer $olivia" http://127.0.0.1:8082/api/v1/operations/dead-letters/<id>/replay
+```
+
+| Answer | Meaning |
+|---|---|
+| 401 | No token, or it is expired, forged or issued for another application |
+| 403 | The role does not allow the endpoint |
+| 404 | The account or transfer does not exist or belongs to someone else |
 
 The risk rules can be changed in `.env`:
 
@@ -114,6 +143,8 @@ The risk rules can be changed in `.env`:
 | `RISK_FREQUENCY_WINDOW` | 10m | Length of the window |
 
 Stop with `docker compose down`. Adding `-v` also deletes the data.
+
+Keycloak starts from `infra/keycloak/transferguard-realm.json` and keeps nothing else, so changes made in its screens are lost when the container is recreated.
 
 When a new version adds a database, add its passwords from `.env.example` to `.env` and run:
 
