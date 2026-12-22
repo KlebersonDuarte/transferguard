@@ -2,13 +2,14 @@ import { DatePipe } from '@angular/common';
 import { HttpClient, HttpErrorResponse, httpResource } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
 import { FailedMessage, Page } from '../api/model';
+import { EmptyState } from '../shared/empty-state';
 import { keepLast } from '../shared/keep-last';
 import { LoadError } from '../shared/load-error';
 import { Pager } from '../shared/pager';
 
 @Component({
   selector: 'app-failed-messages',
-  imports: [DatePipe, LoadError, Pager],
+  imports: [DatePipe, EmptyState, LoadError, Pager],
   templateUrl: './failed-messages.html',
   styleUrl: './failed-messages.css',
 })

@@ -1,0 +1,89 @@
+:host {
+  display: block;
+  container-type: inline-size;
+}
+
+.paper {
+  position: relative;
+  display: grid;
+  grid-template-rows: 1fr auto;
+  height: var(--note-height, 9.5rem);
+  padding: 1.35rem 1rem;
+  overflow: hidden;
+  color: var(--ink);
+  background:
+    url('/braid.svg') repeat-x top / auto 0.75rem,
+    url('/braid.svg') repeat-x bottom / auto 0.75rem,
+    linear-gradient(100deg, #e3e8fb, #fbeaf0 48%, #e6f1f4);
+  border: 1px solid var(--intaglio);
+  border-radius: 5px;
+  box-shadow:
+    0 1px 0 #fff inset,
+    0 0.6rem 1.4rem -0.7rem rgb(22 26 63 / 45%);
+  transition:
+    border-color 300ms,
+    box-shadow 300ms;
+}
+
+.medallion,
+.ghost {
+  position: absolute;
+  aspect-ratio: 1;
+}
+
+.medallion {
+  top: 50%;
+  left: 0.6rem;
+  height: min(88%, 42cqi);
+  translate: 0 -50%;
+}
+
+.medallion app-rosette {
+  opacity: 0.5;
+}
+
+app-seal {
+  position: absolute;
+  inset: 31%;
+}
+
+.ghost {
+  top: -28%;
+  right: -3rem;
+  height: 130%;
+  opacity: 0.16;
+}
+
+.thread {
+  position: absolute;
+  inset-block: 0;
+  left: 43%;
+  width: 0.3rem;
+  background: repeating-linear-gradient(var(--intaglio) 0 0.55rem, var(--rose) 0.55rem 0.7rem);
+  opacity: 0.35;
+}
+
+.parties,
+strong {
+  position: relative;
+  text-align: right;
+}
+
+.parties {
+  display: grid;
+  align-content: start;
+  min-width: 0;
+  font-size: 0.8125rem;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+strong {
+  --largest: 2.5rem;
+  --room: max(100cqi - 9.75rem, 55cqi);
+
+  font-family: var(--display);
+  font-variant-numeric: normal;
+  font-weight: 700;
+  line-height: 1.1;
+}

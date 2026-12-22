@@ -71,6 +71,7 @@ services:
       DEMO_PASSWORD: ${DEMO_PASSWORD:?Add it from .env.example}
     volumes:
       - ./infra/keycloak:/opt/keycloak/data/import:ro
+      - ./infra/keycloak-theme:/opt/keycloak/themes/transferguard:ro
     ports:
       - "127.0.0.1:8180:8080"
     mem_limit: 1g

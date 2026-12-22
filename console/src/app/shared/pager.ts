@@ -23,7 +23,8 @@ import { Component, input, model } from '@angular/core';
     nav {
       display: flex;
       align-items: center;
-      gap: 1rem;
+      flex-wrap: wrap;
+      gap: 0.5rem 1rem;
       margin-top: 1rem;
       color: var(--muted);
     }

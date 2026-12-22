@@ -12,8 +12,9 @@ import { TransferList } from './transfer-list';
   imports: [AccountSummary, LoadError, TransferForm, TransferList],
   template: `
     <div class="columns">
-      <section class="slip">
+      <section>
         @if (accounts.error()) {
+          <h1 class="unseen">Send money</h1>
           <app-load-error (retry)="accounts.reload()" />
         } @else if (selected(); as account) {
           <app-account-summary [account]="account" />
@@ -23,32 +24,30 @@ import { TransferList } from './transfer-list';
             (accepted)="follow($event)"
           />
         } @else if (accounts.hasValue()) {
+          <h1>No account yet</h1>
           <p>You have no account yet, so there is nothing to send from.</p>
         }
       </section>
-      <app-transfer-list />
+      <app-transfer-list class="sheet" />
     </div>
   `,
   styles: `
     .columns {
       display: grid;
       grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-      gap: clamp(2rem, 6vw, 5rem);
+      gap: clamp(2rem, 5vw, 4rem);
       align-items: start;
     }
 
-    .slip {
-      padding: clamp(1.25rem, 3vw, 2rem);
-      background: var(--surface);
-      border-radius: 6px;
-    }
-
     app-transfer-form {
-      display: block;
-      margin-top: 2rem;
+      margin-top: 1.75rem;
     }
 
-    @media (max-width: 52rem) {
+    app-transfer-list {
+      display: block;
+    }
+
+    @media (max-width: 60rem) {
       .columns {
         grid-template-columns: minmax(0, 1fr);
       }

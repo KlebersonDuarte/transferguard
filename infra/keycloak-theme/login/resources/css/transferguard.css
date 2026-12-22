@@ -1,0 +1,262 @@
+@font-face {
+  font-family: "Besley Variable";
+  src: url("../fonts/besley-latin-wght-normal.woff2") format("woff2");
+  font-weight: 400 900;
+}
+
+@font-face {
+  font-family: "Libre Franklin Variable";
+  src: url("../fonts/libre-franklin-latin-wght-normal.woff2") format("woff2");
+  font-weight: 100 900;
+}
+
+:root {
+  --sheet: #fdfcfe;
+  --ink: #161a3f;
+  --muted: #585c7c;
+  --intaglio: #25318a;
+  --rose: #d9486e;
+  --problem: #ad1f2d;
+  --pf-v5-global--FontFamily--text: "Libre Franklin Variable", sans-serif;
+  --pf-v5-global--FontFamily--heading: "Besley Variable", serif;
+  --pf-v5-global--Color--100: var(--ink);
+  --pf-v5-global--danger-color--100: var(--problem);
+}
+
+.login-pf body {
+  height: auto;
+  min-height: 100vh;
+  font-family: var(--pf-v5-global--FontFamily--text);
+  color: var(--ink);
+  background: var(--intaglio);
+}
+
+.pf-v5-c-login {
+  display: block;
+  min-height: 100vh;
+  padding: 0;
+}
+
+.pf-v5-c-login__container {
+  display: grid;
+  grid-template-areas: "header main";
+  grid-template-columns: minmax(0, 1fr) minmax(26rem, 34rem);
+  max-width: none;
+  min-height: 100vh;
+  padding: 0;
+  overflow-x: clip;
+}
+
+.pf-v5-c-login__header {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  grid-area: header;
+  justify-content: flex-end;
+  padding: clamp(1.5rem, 4vw, 3.5rem);
+  overflow: hidden;
+  color: white;
+}
+
+.pf-v5-c-login__header::before {
+  content: "";
+  position: absolute;
+  top: 38%;
+  left: 50%;
+  width: min(105%, 100vh);
+  aspect-ratio: 1;
+  background: url("../img/medallion.svg") center / contain no-repeat;
+  mask-image: linear-gradient(black 55%, transparent 88%);
+  translate: -50% -50%;
+}
+
+.pf-v5-c-login__header::after {
+  content: "Send money and watch every step of the way.";
+  position: relative;
+  max-width: 24rem;
+  margin-top: 0.75rem;
+  font-size: 1.125rem;
+  line-height: 1.45;
+  color: #dfe4ff;
+}
+
+#kc-header-wrapper {
+  position: relative;
+  font-family: var(--pf-v5-global--FontFamily--heading);
+  font-size: clamp(1.75rem, 1rem + 3vw, 3.5rem);
+  font-weight: 650;
+  line-height: 1.1;
+  text-align: left;
+  text-transform: none;
+  letter-spacing: -0.02em;
+}
+
+.pf-v5-c-login__main {
+  display: flex;
+  flex-direction: column;
+  grid-area: main;
+  align-self: stretch;
+  justify-content: center;
+  padding: 2rem clamp(1.25rem, 4vw, 3rem);
+  margin: 0;
+  background:
+    url("../img/braid.svg") repeat-x top / auto 0.75rem,
+    url("../img/braid.svg") repeat-x bottom / auto 0.75rem,
+    var(--sheet);
+  box-shadow: none;
+  animation: arrive 520ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.pf-v5-c-login__main-header,
+.pf-v5-c-login__main-body {
+  padding: 0;
+  border: 0;
+}
+
+.pf-v5-c-login__main-header {
+  margin-bottom: 1.75rem;
+}
+
+.pf-v5-c-login__main-footer:empty {
+  display: none;
+}
+
+#kc-page-title {
+  font-family: var(--pf-v5-global--FontFamily--heading);
+  font-size: 1.9rem;
+  font-weight: 640;
+  line-height: 1.15;
+  letter-spacing: -0.015em;
+}
+
+.pf-v5-c-form__label-text {
+  font-size: 1rem;
+  font-weight: 560;
+}
+
+.pf-v5-c-form-control {
+  --pf-v5-c-form-control--before--BorderWidth: 0;
+  --pf-v5-c-form-control--after--BorderBottomWidth: 0;
+}
+
+.pf-v5-c-form-control::before,
+.pf-v5-c-form-control::after,
+.pf-v5-c-button.pf-m-control::after {
+  border: 0;
+}
+
+.pf-v5-c-form-control > input {
+  min-height: 3.25rem;
+  padding-inline: 0.75rem;
+  font-size: 1.125rem;
+  background: var(--sheet);
+  border: 1px solid var(--muted);
+  border-radius: 5px;
+  transition:
+    border-color 150ms,
+    box-shadow 150ms;
+}
+
+.pf-v5-c-form-control > input:hover {
+  border-color: var(--intaglio);
+}
+
+.pf-v5-c-form-control > input:focus-visible {
+  border-color: var(--intaglio);
+  outline: none;
+  box-shadow: 0 0 0 3px var(--rose);
+}
+
+.pf-v5-c-form-control > input[aria-invalid="true"] {
+  border-color: var(--problem);
+  animation: refuse 320ms ease-out;
+}
+
+.pf-v5-c-input-group {
+  gap: 0.5rem;
+}
+
+.pf-v5-c-button.pf-m-control {
+  width: 3.25rem;
+  height: 100%;
+  color: var(--intaglio);
+  background: transparent;
+  border: 1px solid var(--muted);
+  border-radius: 5px;
+}
+
+.pf-v5-c-button.pf-m-primary {
+  padding: 0.95rem 1rem;
+  font-size: 1.0625rem;
+  font-weight: 620;
+  background: var(--intaglio);
+  border-radius: 5px;
+  box-shadow: 0 0.6rem 1rem -0.7rem var(--intaglio);
+  transition:
+    background-color 150ms,
+    translate 150ms;
+}
+
+.pf-v5-c-button.pf-m-primary:hover {
+  background: var(--ink);
+}
+
+.pf-v5-c-button.pf-m-primary:active {
+  translate: 0 2px;
+}
+
+.pf-v5-c-button:focus-visible {
+  outline: 3px solid var(--rose);
+  outline-offset: 2px;
+}
+
+@media (max-width: 60rem) {
+  .pf-v5-c-login__container {
+    grid-template-areas:
+      "header"
+      "main";
+    grid-template-rows: minmax(14rem, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .pf-v5-c-login__header::before {
+    top: 50%;
+    left: 82%;
+    width: max(22rem, 60vw);
+    mask-image: linear-gradient(to left, black 35%, rgb(0 0 0 / 25%) 65%);
+  }
+
+  .pf-v5-c-login__main {
+    padding-block: 2.5rem;
+  }
+
+  .pf-v5-c-login__main > * {
+    width: 100%;
+    max-width: 30rem;
+    margin-inline: auto;
+  }
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    translate: 2rem 0;
+  }
+}
+
+@keyframes refuse {
+  25% {
+    translate: -5px 0;
+  }
+
+  60% {
+    translate: 4px 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

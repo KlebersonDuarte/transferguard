@@ -7,14 +7,14 @@ import { StuckTransfers } from './stuck-transfers';
   imports: [FailedMessages, StuckTransfers],
   template: `
     <h1>Operations</h1>
-    <app-stuck-transfers />
-    <app-failed-messages />
+    <app-stuck-transfers class="sheet" />
+    <app-failed-messages class="sheet" />
   `,
   styles: `
     app-stuck-transfers,
     app-failed-messages {
       display: block;
-      margin-top: 3rem;
+      margin-top: 1.75rem;
     }
   `,
 })

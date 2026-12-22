@@ -1,6 +1,6 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { Component, effect, inject, input, output, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Component, computed, effect, inject, input, output, signal } from '@angular/core';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import {
   AbstractControl,
   NonNullableFormBuilder,
@@ -9,6 +9,7 @@ import {
   Validators,
 } from '@angular/forms';
 import { Account, Transfer, TransferOrder } from '../api/model';
+import { BankNote } from '../note/bank-note';
 import { parseCents } from '../shared/money';
 
 function amount(control: AbstractControl<string>): ValidationErrors | null {
@@ -17,7 +18,7 @@ function amount(control: AbstractControl<string>): ValidationErrors | null {
 
 @Component({
   selector: 'app-transfer-form',
-  imports: [ReactiveFormsModule],
+  imports: [BankNote, ReactiveFormsModule],
   templateUrl: './transfer-form.html',
   styleUrl: './transfer-form.css',
 })
@@ -36,6 +37,12 @@ export class TransferForm {
   protected readonly submitted = signal(false);
   protected readonly sending = signal(false);
   protected readonly problem = signal('');
+
+  private readonly typed = toSignal(this.form.valueChanges, { initialValue: this.form.value });
+  protected readonly draft = computed(() => {
+    const { source = '', destination = '', amount = '' } = this.typed();
+    return { source, destination: destination.trim(), amountCents: parseCents(amount) ?? 0 };
+  });
 
   private idempotencyKey = crypto.randomUUID();
 

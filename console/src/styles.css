@@ -1,22 +1,28 @@
-@import '@fontsource-variable/archivo/standard.css';
+@import '@fontsource-variable/besley/wght.css';
+@import '@fontsource-variable/libre-franklin/wght.css';
 
 :root {
-  --page: #e4ecef;
-  --surface: #fbfcfc;
-  --ink: #0e2f3b;
-  --muted: #47636d;
-  --line: #b9c9cf;
-  --action: #0b5a73;
-  --moving: #ffc72c;
-  --problem: #9c2f27;
+  --paper: #efedf3;
+  --sheet: #fdfcfe;
+  --ink: #161a3f;
+  --muted: #585c7c;
+  --line: #c9c8da;
+  --intaglio: #25318a;
+  --rose: #d9486e;
+  --hold: #ff9a4d;
+  --arrived: #0b6e54;
+  --returned: #8a2350;
+  --problem: #ad1f2d;
+  --display: 'Besley Variable', serif;
+  --settle: cubic-bezier(0.2, 0.8, 0.2, 1);
 
   color-scheme: light;
-  font-family: 'Archivo Variable', sans-serif;
+  font-family: 'Libre Franklin Variable', sans-serif;
   font-size: 1rem;
   line-height: 1.5;
   font-variant-numeric: tabular-nums;
   color: var(--ink);
-  background: var(--page);
+  background: var(--paper);
 }
 
 *,
@@ -31,43 +37,66 @@ body {
 
 h1,
 h2 {
-  margin: 0 0 1rem;
-  line-height: 1.15;
+  margin: 0;
+  font-family: var(--display);
+  font-variant-numeric: normal;
+  line-height: 1.12;
   text-wrap: balance;
+  overflow-wrap: anywhere;
 }
 
 h1 {
-  font-size: clamp(1.75rem, 1.2rem + 2.2vw, 2.75rem);
-  font-stretch: 118%;
-  font-weight: 680;
+  font-size: clamp(1.75rem, 1.2rem + 2.2vw, 2.9rem);
+  font-weight: 650;
+  letter-spacing: -0.02em;
 }
 
 h2 {
-  font-size: 1.25rem;
-  font-weight: 650;
+  font-size: 1.4rem;
+  font-weight: 620;
+  letter-spacing: -0.01em;
 }
 
 p {
-  max-width: 65ch;
+  max-width: 62ch;
+  margin: 0.6rem 0 0;
+  text-wrap: pretty;
 }
 
 a {
-  color: var(--action);
+  color: var(--intaglio);
+  text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
   text-underline-offset: 0.2em;
+  transition: text-decoration-color 150ms;
+}
+
+a:hover {
+  text-decoration-color: currentColor;
 }
 
 button {
   font: inherit;
-  color: var(--action);
-  background: transparent;
-  border: 1px solid currentColor;
-  border-radius: 4px;
-  padding: 0.35rem 0.9rem;
+  font-weight: 560;
+  color: var(--intaglio);
+  background: var(--sheet);
+  border: 1px solid var(--intaglio);
+  border-radius: 5px;
+  padding: 0.45rem 0.95rem;
   cursor: pointer;
+  transition:
+    background-color 150ms,
+    color 150ms,
+    translate 150ms var(--settle),
+    box-shadow 150ms;
 }
 
 button:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--action) 10%, transparent);
+  color: white;
+  background: var(--intaglio);
+}
+
+button:active:not(:disabled) {
+  translate: 0 2px;
 }
 
 button:disabled {
@@ -77,40 +106,20 @@ button:disabled {
 }
 
 :focus-visible {
-  outline: 3px solid var(--action);
+  outline: 3px solid var(--rose);
   outline-offset: 2px;
 }
 
-table {
-  width: 100%;
-  border-collapse: collapse;
-}
-
-th,
-td {
-  padding: 0.7rem 1rem 0.7rem 0;
-  text-align: left;
-  vertical-align: baseline;
-  border-bottom: 1px solid var(--line);
-}
-
-th {
-  font-weight: 500;
-  color: var(--muted);
-}
-
-th:last-child,
-td:last-child {
-  padding-right: 0;
-}
-
-.amount {
-  text-align: right;
+.fit {
+  font-size: min(var(--largest), calc(var(--room) / (var(--chars) * 0.66)));
   white-space: nowrap;
 }
 
-.scroll {
-  overflow-x: auto;
+.sheet {
+  container-type: inline-size;
+  padding: clamp(1rem, 3vw, 1.75rem);
+  background: var(--sheet);
+  border-radius: 8px;
 }
 
 .problem {
@@ -121,8 +130,184 @@ td:last-child {
   color: var(--muted);
 }
 
+.unseen {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.ledger {
+  width: 100%;
+  margin-top: 1rem;
+  border-collapse: collapse;
+}
+
+.ledger th,
+.ledger td {
+  padding: 0.75rem 1.25rem 0.75rem 0;
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+}
+
+.ledger th {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.ledger :is(th, td):last-child {
+  padding-right: 0;
+}
+
+.ledger .amount {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.ledger .lead {
+  overflow-wrap: anywhere;
+}
+
+.ledger .value {
+  font-weight: 620;
+}
+
+.ledger .label {
+  display: none;
+}
+
+.ledger tbody tr {
+  position: relative;
+  animation: print 420ms var(--settle) backwards;
+  animation-delay: calc(min(var(--row, 0), 9) * 35ms);
+  transition: background-color 150ms;
+}
+
+.ledger tbody tr:has(a):hover {
+  background: color-mix(in srgb, var(--intaglio) 6%, transparent);
+}
+
+.ledger tr a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.ledger tr.leaving {
+  animation: lift 260ms ease-in forwards;
+}
+
+@container (max-width: 38rem) {
+  .ledger,
+  .ledger tbody {
+    display: block;
+  }
+
+  .ledger thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .ledger tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: 'lead value' 'detail side';
+    gap: 0.25rem 1rem;
+    align-items: center;
+    padding: 0.85rem 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .ledger td {
+    padding: 0;
+    border: 0;
+  }
+
+  .ledger .lead {
+    grid-area: lead;
+  }
+
+  .ledger .value {
+    grid-area: value;
+    text-align: right;
+  }
+
+  .ledger .detail {
+    grid-area: detail;
+  }
+
+  .ledger .side {
+    grid-area: side;
+    font-size: 0.875rem;
+    color: var(--muted);
+    text-align: right;
+  }
+
+  .ledger .label {
+    display: inline;
+  }
+
+  .ledger.long-detail tbody tr {
+    grid-template-areas: 'lead value' 'detail detail' 'side side';
+  }
+
+  .ledger.long-detail .side {
+    text-align: left;
+  }
+}
+
+@container (max-width: 17rem) {
+  .ledger tbody tr {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'lead' 'value' 'detail' 'side';
+  }
+
+  .ledger tbody :is(.value, .side, .amount) {
+    text-align: left;
+    white-space: normal;
+  }
+}
+
+@keyframes print {
+  from {
+    opacity: 0;
+    translate: 0 0.6rem;
+  }
+}
+
+@keyframes lift {
+  to {
+    opacity: 0;
+    translate: 2rem 0;
+  }
+}
+
+::view-transition-group(note) {
+  animation-duration: 480ms;
+  animation-timing-function: var(--settle);
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 220ms;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  * {
-    transition-duration: 0s !important;
+  *,
+  *::before,
+  *::after,
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
   }
 }

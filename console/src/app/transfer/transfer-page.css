@@ -1,81 +1,259 @@
-.track {
+.headline {
+  container-type: inline-size;
+  min-height: 5.5rem;
+}
+
+h1 {
+  --largest: clamp(1.75rem, 1.2rem + 2.2vw, 2.9rem);
+  --room: 100cqi;
+
+  white-space: normal;
+}
+
+.stage {
+  container-type: inline-size;
+  margin: 1.5rem 0 2.5rem;
+}
+
+.route {
+  --note-height: 10rem;
+  --label: 3.5rem;
+  --gap: 2.5rem;
+  --vault: calc(100% + var(--gap)) 0;
+  --away: calc(200% + 2 * var(--gap)) 0;
+
   position: relative;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  margin: 2.5rem 0 3rem;
-  padding-top: 6.5rem;
+  gap: var(--gap);
 }
 
-.track::before {
-  content: '';
-  position: absolute;
-  top: 5.5rem;
-  right: 0;
-  left: 0;
-  height: 4px;
-  background: var(--ink);
-}
-
-.place {
-  padding: 0.25rem 1rem 0 0;
+.stop p {
+  height: var(--label);
+  margin: 0;
+  line-height: 1.35;
   color: var(--muted);
 }
 
-.place strong {
+.stop strong {
   display: block;
+  min-height: 1.35em;
+  font-weight: 620;
   color: var(--ink);
 }
 
-.money {
+.slot {
+  position: relative;
+  height: var(--note-height);
+  border: 1px dashed color-mix(in srgb, var(--muted) 60%, transparent);
+  border-radius: 6px;
+}
+
+.vault .slot {
+  z-index: 2;
+  overflow: hidden;
+  pointer-events: none;
+  border: 3px solid var(--intaglio);
+  transition: border-color 300ms;
+}
+
+.gate {
   position: absolute;
+  inset-inline: 0;
   top: 0;
+  height: 1.15rem;
+  background:
+    radial-gradient(circle, var(--hold) 0 0.16rem, transparent 0.19rem) center / 1.5rem 100%,
+    var(--ink);
+  translate: 0 -101%;
+  transition: translate 420ms var(--settle);
+}
+
+.gate + .gate {
+  top: auto;
+  bottom: 0;
+  translate: 0 101%;
+}
+
+.moving[data-place='hold'] .gate {
+  translate: 0 0;
+  transition-delay: 750ms;
+}
+
+.moving[data-place='hold'] .vault .slot {
+  border-color: var(--hold);
+}
+
+.traveller {
+  position: absolute;
+  top: var(--label);
   left: 0;
-  display: grid;
-  place-items: center;
-  width: min(calc(100% / 3 - 1rem), 15rem);
-  height: 5.5rem;
-  padding: 0 0.5rem;
-  font-size: clamp(0.8rem, 0.4rem + 1.9vw, 1.5rem);
-  font-stretch: 112%;
-  font-weight: 650;
-  color: white;
-  background: var(--action);
-  border-radius: 6px 6px 0 0;
-  transition:
-    left 450ms cubic-bezier(0.3, 0, 0.2, 1),
-    background-color 250ms,
-    color 250ms;
+  width: calc((100% - 2 * var(--gap)) / 3);
+  transition: translate 650ms var(--settle);
 }
 
-.moving .money {
-  color: var(--ink);
-  background: var(--moving);
+app-bank-note {
+  view-transition-name: note;
 }
 
-[data-place='hold'] .money {
-  left: calc(100% / 3);
+[data-place='hold'] .traveller {
+  translate: var(--vault);
+  transition-delay: 350ms;
 }
 
-[data-place='destination'] .money {
-  left: calc(200% / 3);
+[data-place='destination'] .traveller {
+  translate: var(--away);
+}
+
+.quick[data-place='destination'] .traveller {
+  animation: deliver 1500ms cubic-bezier(0.3, 0, 0.2, 1);
+}
+
+.quick[data-place='source'] .traveller {
+  animation: refuse 1500ms cubic-bezier(0.3, 0, 0.2, 1);
+}
+
+.quick .gate {
+  animation: inspect 1500ms;
+}
+
+.quick {
+  --seal-delay: 1400ms;
+}
+
+.interrupted {
+  max-width: none;
+  padding: 0.75rem 1rem;
+  margin: 0 0 1.5rem;
+  background: color-mix(in srgb, var(--hold) 25%, var(--sheet));
+  border-left: 4px solid var(--hold);
+  border-radius: 3px;
+  animation: print 320ms var(--settle);
 }
 
 ol {
-  max-width: 34rem;
-  margin: 0 0 2rem;
   padding: 0;
+  margin: 1.25rem 0 1.5rem;
   list-style: none;
 }
 
 li {
+  position: relative;
   display: flex;
+  flex-wrap: wrap;
+  gap: 0 1rem;
   justify-content: space-between;
-  gap: 1rem;
-  padding: 0.6rem 0;
-  border-bottom: 1px solid var(--line);
+  padding: 0 0 1.1rem 1.75rem;
+  animation: print 420ms var(--settle) backwards;
+  animation-delay: calc(var(--row) * 90ms);
+}
+
+li:last-child {
+  padding-bottom: 0;
+}
+
+li:last-child::before {
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--intaglio) 22%, transparent);
+}
+
+li::before {
+  content: '';
+  position: absolute;
+  top: 0.4rem;
+  left: 0;
+  width: 0.75rem;
+  height: 0.75rem;
+  background: var(--intaglio);
+  border-radius: 50%;
+}
+
+li:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  top: 1.15rem;
+  bottom: -0.4rem;
+  left: 0.3125rem;
+  width: 2px;
+  background: var(--line);
 }
 
 time {
   color: var(--muted);
-  white-space: nowrap;
+}
+
+@container (min-width: 46rem) {
+  ol {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 1.5rem 0;
+  }
+
+  li {
+    display: block;
+    padding: 1.75rem 1.5rem 0 0;
+  }
+
+  li span {
+    display: block;
+    font-weight: 560;
+  }
+
+  li::before {
+    top: 0;
+  }
+
+  li:not(:last-child)::after {
+    top: 0.3125rem;
+    right: 0;
+    bottom: auto;
+    left: 1.1rem;
+    width: auto;
+    height: 2px;
+  }
+}
+
+@container (max-width: 46rem) {
+  .route {
+    --note-height: 8.5rem;
+    --gap: 1rem;
+    --step: calc(var(--label) + var(--note-height) + var(--gap));
+    --vault: 0 var(--step);
+    --away: 0 calc(2 * var(--step));
+
+    grid-template-columns: minmax(0, 26rem);
+  }
+
+  .traveller {
+    width: min(100%, 26rem);
+  }
+}
+
+@keyframes deliver {
+  0% {
+    translate: 0 0;
+  }
+
+  35%,
+  65% {
+    translate: var(--vault);
+  }
+}
+
+@keyframes refuse {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+
+  35%,
+  65% {
+    translate: var(--vault);
+  }
+}
+
+@keyframes inspect {
+  42%,
+  58% {
+    translate: 0 0;
+  }
 }
