@@ -158,4 +158,14 @@ class AccountsCommandListenerTest extends IntegrationTest {
         .hasSize(5)
         .startsWith(garbage, new byte[0], withoutCommand, withoutAmount);
   }
+
+  @Test
+  void oversizedGarbageDoesNotBlockOthers() {
+    kafka.send(ACCOUNTS_COMMANDS, transferId, new byte[1_047_000]);
+    send(reserve(4_000));
+
+    expectEvents(EventCase.FUNDS_RESERVED);
+    assertThat(topics.read(deadLetter(ACCOUNTS_COMMANDS), transferId))
+        .containsExactly((byte[]) null);
+  }
 }

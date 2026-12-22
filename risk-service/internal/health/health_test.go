@@ -8,19 +8,23 @@ import (
 	"testing"
 )
 
-func TestReadinessFollowsTheDatabase(t *testing.T) {
+func TestReadinessFollowsTheDependencies(t *testing.T) {
 	tests := map[string]struct {
 		path     string
 		database error
+		kafka    error
 		want     int
 	}{
-		"ready":                    {"/health/ready", nil, http.StatusOK},
-		"database down":            {"/health/ready", errors.New("down"), http.StatusServiceUnavailable},
-		"alive without a database": {"/health/live", errors.New("down"), http.StatusOK},
+		"ready":                    {"/health/ready", nil, nil, http.StatusOK},
+		"database down":            {"/health/ready", errors.New("down"), nil, http.StatusServiceUnavailable},
+		"Kafka down":               {"/health/ready", nil, errors.New("down"), http.StatusServiceUnavailable},
+		"alive without them":       {"/health/live", errors.New("down"), errors.New("down"), http.StatusOK},
 	}
 	for name, test := range tests {
 		t.Run(name, func(t *testing.T) {
-			server := NewServer("", func(context.Context) error { return test.database })
+			server := NewServer("",
+				func(context.Context) error { return test.database },
+				func(context.Context) error { return test.kafka })
 			response := httptest.NewRecorder()
 
 			server.Handler.ServeHTTP(response, httptest.NewRequest(http.MethodGet, test.path, nil))

@@ -19,7 +19,8 @@ const (
 	EventsTopic      = "risk.events"
 	deadLetterSuffix = ".dlt"
 
-	maxAccountNumberLength = 20
+	maxAccountNumberLength  = 20
+	maxDeadLetterFieldBytes = 200_000
 )
 
 func decode(payload []byte) (risk.Transfer, error) {
@@ -79,13 +80,21 @@ func answer(transferID uuid.UUID, decision risk.Decision) (*kgo.Record, error) {
 func deadLetter(record *kgo.Record, errorType string) *kgo.Record {
 	return &kgo.Record{
 		Topic: record.Topic + deadLetterSuffix,
-		Key:   record.Key,
-		Value: record.Value,
+		Key:   unlessTooLarge(record.Key),
+		Value: unlessTooLarge(record.Value),
 		Headers: []kgo.RecordHeader{
 			{Key: "kafka_dlt-original-topic", Value: []byte(record.Topic)},
 			{Key: "kafka_dlt-original-partition", Value: binary.BigEndian.AppendUint32(nil, uint32(record.Partition))},
 			{Key: "kafka_dlt-original-offset", Value: binary.BigEndian.AppendUint64(nil, uint64(record.Offset))},
+			{Key: "kafka_dlt-original-timestamp", Value: binary.BigEndian.AppendUint64(nil, uint64(record.Timestamp.UnixMilli()))},
 			{Key: "kafka_dlt-exception-fqcn", Value: []byte(errorType)},
 		},
 	}
+}
+
+func unlessTooLarge(field []byte) []byte {
+	if len(field) > maxDeadLetterFieldBytes {
+		return nil
+	}
+	return field
 }

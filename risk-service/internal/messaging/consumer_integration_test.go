@@ -16,6 +16,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/twmb/franz-go/pkg/kadm"
 	"github.com/twmb/franz-go/pkg/kgo"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
@@ -55,6 +56,7 @@ type fixture struct {
 	t        *testing.T
 	kafka    *kgo.Client
 	assessor *failingAssessor
+	stopped  chan error
 }
 
 func start(t *testing.T) fixture {
@@ -81,24 +83,29 @@ func start(t *testing.T) fixture {
 	kafka, err := kgo.NewClient(
 		kgo.SeedBrokers(settings.Brokers...),
 		kgo.ConsumeTopics(EventsTopic, CommandsTopic+deadLetterSuffix),
+		kgo.ProducerBatchMaxBytes(1<<20),
 		kgo.ConsumeResetOffset(kgo.NewOffset().AtStart()),
 	)
 	if err != nil {
 		t.Fatal(err)
 	}
 	ctx, cancel := context.WithCancel(context.Background())
-	stopped := make(chan struct{})
+	stopped := make(chan error, 1)
 	go func() {
 		defer close(stopped)
-		consumer.Run(ctx)
+		stopped <- consumer.Run(ctx)
 	}()
 	t.Cleanup(func() {
 		cancel()
-		<-stopped
+		for err := range stopped {
+			if err != nil {
+				t.Errorf("consumer stopped: %v", err)
+			}
+		}
 		kafka.Close()
 		pool.Close()
 	})
-	return fixture{t, kafka, assessor}
+	return fixture{t, kafka, assessor, stopped}
 }
 
 func command(id string, amountCents int64) *contracts.RiskCommand {
@@ -215,6 +222,18 @@ func TestConsumer(t *testing.T) {
 		}
 	})
 
+	t.Run("moves oversized garbage aside without its payload", func(t *testing.T) {
+		id := uuid.NewString()
+		kafka.send(id, make([]byte, 1_020_000))
+		if received := kafka.receive(CommandsTopic+deadLetterSuffix, id); received.Value != nil {
+			t.Errorf("payload has %d bytes", len(received.Value))
+		}
+		kafka.send(id, encode(t, command(id, 1)))
+		if kafka.receiveAnswer(id).GetRiskApproved() == nil {
+			t.Error("the next transfer was not approved")
+		}
+	})
+
 	t.Run("waits for the database", func(t *testing.T) {
 		id := uuid.NewString()
 		down := errors.New("connection refused")
@@ -235,4 +254,31 @@ func TestConsumer(t *testing.T) {
 			t.Errorf("error type = %q", got)
 		}
 	})
+}
+
+func TestDeletedTopicStopsTheConsumer(t *testing.T) {
+	for _, topic := range []string{CommandsTopic, EventsTopic} {
+		t.Run(topic, func(t *testing.T) {
+			kafka := start(t)
+			id := uuid.NewString()
+			kafka.send(id, encode(t, command(id, 1)))
+			kafka.receiveAnswer(id)
+
+			if _, err := kadm.NewClient(kafka.kafka).DeleteTopic(t.Context(), topic); err != nil {
+				t.Fatal(err)
+			}
+			if topic == EventsTopic {
+				kafka.send(id, encode(t, command(id, 1)))
+			}
+
+			select {
+			case err := <-kafka.stopped:
+				if err == nil {
+					t.Error("stopped without an error")
+				}
+			case <-time.After(30 * time.Second):
+				t.Error("the consumer did not notice the deleted topic")
+			}
+		})
+	}
 }

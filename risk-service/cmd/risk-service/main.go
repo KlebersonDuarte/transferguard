@@ -59,7 +59,7 @@ func run(parent context.Context) error {
 		return err
 	}
 
-	server := health.NewServer(":8083", assessments.Ping)
+	server := health.NewServer(":8083", assessments.Ping, consumer.Ping)
 	serverStopped := make(chan error, 1)
 	go func() {
 		defer cancel()
@@ -67,7 +67,7 @@ func run(parent context.Context) error {
 	}()
 
 	slog.Info("risk-service started")
-	consumer.Run(ctx)
+	consumerErr := consumer.Run(ctx)
 
 	if err := server.Close(); err != nil {
 		return err
@@ -75,5 +75,5 @@ func run(parent context.Context) error {
 	if err := <-serverStopped; !errors.Is(err, http.ErrServerClosed) {
 		return fmt.Errorf("health server: %w", err)
 	}
-	return nil
+	return consumerErr
 }

@@ -32,6 +32,7 @@ type Assessor interface {
 type Consumer struct {
 	client   *kgo.Client
 	assessor Assessor
+	stop     context.CancelCauseFunc
 }
 
 func NewConsumer(brokers []string, assessor Assessor) (*Consumer, error) {
@@ -66,8 +67,24 @@ func (c *Consumer) CreateTopics(ctx context.Context) error {
 	return nil
 }
 
-func (c *Consumer) Run(ctx context.Context) {
+func (c *Consumer) Ping(ctx context.Context) error {
+	return c.client.Ping(ctx)
+}
+
+// Run returns an error when a topic was deleted, because the Kafka client only accepts its replacement after a restart.
+func (c *Consumer) Run(parent context.Context) error {
 	defer c.client.CloseAllowingRebalance()
+	ctx, stop := context.WithCancelCause(parent)
+	defer stop(nil)
+	c.stop = stop
+	c.consume(ctx)
+	if parent.Err() != nil {
+		return nil
+	}
+	return context.Cause(ctx)
+}
+
+func (c *Consumer) consume(ctx context.Context) {
 	for {
 		fetches := c.client.PollRecords(ctx, batchSize)
 		if ctx.Err() != nil {
@@ -75,6 +92,7 @@ func (c *Consumer) Run(ctx context.Context) {
 		}
 		fetches.EachError(func(topic string, partition int32, err error) {
 			slog.Warn("Kafka read failed", "topic", topic, "partition", partition, "error", err)
+			c.stopIfDeleted(topic, err)
 		})
 		c.processBatch(ctx, fetches)
 		if ctx.Err() != nil {
@@ -159,7 +177,14 @@ func (c *Consumer) send(ctx context.Context, record *kgo.Record) {
 			return
 		}
 		slog.Warn("Message will be sent again", "topic", record.Topic, "error", err)
+		c.stopIfDeleted(record.Topic, err)
 		wait(ctx, firstRetryDelay)
+	}
+}
+
+func (c *Consumer) stopIfDeleted(topic string, err error) {
+	if errors.Is(err, kerr.UnknownTopicID) || errors.Is(err, kerr.UnknownTopicOrPartition) {
+		c.stop(fmt.Errorf("topic %s was deleted: %w", topic, err))
 	}
 }
 
