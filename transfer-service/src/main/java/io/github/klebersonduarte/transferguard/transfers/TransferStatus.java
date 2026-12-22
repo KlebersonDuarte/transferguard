@@ -7,5 +7,9 @@ enum TransferStatus {
   RELEASING,
   COMPLETED,
   DECLINED,
-  EXPIRED
+  EXPIRED;
+
+  boolean isFinal() {
+    return this == COMPLETED || this == DECLINED || this == EXPIRED;
+  }
 }
