@@ -20,5 +20,6 @@ class DemoData implements ApplicationRunner {
     accountOpening.open("100001", "ana", 250_000);
     accountOpening.open("100002", "bruno", 80_000);
     accountOpening.open("100003", "carla", 0);
+    accountOpening.open("100004", "diego", 2_000_000);
   }
 }
