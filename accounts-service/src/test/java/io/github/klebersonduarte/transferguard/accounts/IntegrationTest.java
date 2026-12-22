@@ -21,7 +21,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 @Import(PostgresTestConfiguration.class)
 public abstract class IntegrationTest {
 
-  private static final AtomicInteger SEQUENCE = new AtomicInteger(100_000);
+  private static final AtomicInteger SEQUENCE = new AtomicInteger(500_000);
 
   @Autowired protected JdbcClient jdbc;
   @Autowired protected AccountOpening accountOpening;
