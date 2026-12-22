@@ -2,6 +2,7 @@
   "realm": "transferguard",
   "enabled": true,
   "bruteForceProtected": true,
+  "revokeRefreshToken": true,
   "roles": {
     "realm": [
       {
@@ -143,11 +144,64 @@
           }
         }
       ]
+    },
+    {
+      "clientId": "transferguard-console",
+      "description": "Sign-in from the web console",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "fullScopeAllowed": false,
+      "redirectUris": [
+        "http://127.0.0.1:4200/*"
+      ],
+      "webOrigins": [
+        "http://127.0.0.1:4200"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "access.token.lifespan": "300",
+        "post.logout.redirect.uris": "+"
+      },
+      "defaultClientScopes": [
+        "basic",
+        "profile"
+      ],
+      "optionalClientScopes": [],
+      "protocolMappers": [
+        {
+          "name": "audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "transferguard-api",
+            "access.token.claim": "true"
+          }
+        },
+        {
+          "name": "roles",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "config": {
+            "claim.name": "roles",
+            "jsonType.label": "String",
+            "multivalued": "true",
+            "access.token.claim": "true"
+          }
+        }
+      ]
     }
   ],
   "scopeMappings": [
     {
       "client": "transferguard-cli",
+      "roles": [
+        "customer",
+        "operator"
+      ]
+    },
+    {
+      "client": "transferguard-console",
       "roles": [
         "customer",
         "operator"

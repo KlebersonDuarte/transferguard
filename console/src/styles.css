@@ -1,0 +1,128 @@
+@import '@fontsource-variable/archivo/standard.css';
+
+:root {
+  --page: #e4ecef;
+  --surface: #fbfcfc;
+  --ink: #0e2f3b;
+  --muted: #47636d;
+  --line: #b9c9cf;
+  --action: #0b5a73;
+  --moving: #ffc72c;
+  --problem: #9c2f27;
+
+  color-scheme: light;
+  font-family: 'Archivo Variable', sans-serif;
+  font-size: 1rem;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  background: var(--page);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+h1,
+h2 {
+  margin: 0 0 1rem;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+
+h1 {
+  font-size: clamp(1.75rem, 1.2rem + 2.2vw, 2.75rem);
+  font-stretch: 118%;
+  font-weight: 680;
+}
+
+h2 {
+  font-size: 1.25rem;
+  font-weight: 650;
+}
+
+p {
+  max-width: 65ch;
+}
+
+a {
+  color: var(--action);
+  text-underline-offset: 0.2em;
+}
+
+button {
+  font: inherit;
+  color: var(--action);
+  background: transparent;
+  border: 1px solid currentColor;
+  border-radius: 4px;
+  padding: 0.35rem 0.9rem;
+  cursor: pointer;
+}
+
+button:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--action) 10%, transparent);
+}
+
+button:disabled {
+  color: var(--muted);
+  border-color: var(--line);
+  cursor: not-allowed;
+}
+
+:focus-visible {
+  outline: 3px solid var(--action);
+  outline-offset: 2px;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th,
+td {
+  padding: 0.7rem 1rem 0.7rem 0;
+  text-align: left;
+  vertical-align: baseline;
+  border-bottom: 1px solid var(--line);
+}
+
+th {
+  font-weight: 500;
+  color: var(--muted);
+}
+
+th:last-child,
+td:last-child {
+  padding-right: 0;
+}
+
+.amount {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.scroll {
+  overflow-x: auto;
+}
+
+.problem {
+  color: var(--problem);
+}
+
+.muted {
+  color: var(--muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition-duration: 0s !important;
+  }
+}

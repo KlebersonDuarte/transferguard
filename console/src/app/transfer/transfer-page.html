@@ -1,0 +1,45 @@
+@if (transfer.statusCode() === 404 || transfer.statusCode() === 400) {
+  <h1>Transfer not found</h1>
+  <p>None of your transfers has this address. <a routerLink="/">See your transfers</a></p>
+} @else if (transfer.error()) {
+  <app-load-error (retry)="transfer.reload()" />
+} @else if (transfer.hasValue() && steps().length > 0) {
+  <div aria-live="polite">
+    <h1>{{ transfer.value().amountCents | money }} {{ journey().headline }}</h1>
+    <p>{{ journey().explanation }}</p>
+  </div>
+
+  <div class="track" [attr.data-place]="journey().place" [class.moving]="journey().moving">
+    <div class="money" aria-hidden="true">{{ transfer.value().amountCents | money }}</div>
+    <div class="place">
+      Your account
+      <strong>{{ transfer.value().sourceAccountNumber }}</strong>
+    </div>
+    <div class="place">On hold</div>
+    <div class="place">
+      Destination
+      <strong>{{ transfer.value().destinationAccountNumber }}</strong>
+    </div>
+  </div>
+
+  @if (live.value().interrupted) {
+    <p role="status">Connection lost. The transfer continues, and this page is reconnecting.</p>
+  }
+
+  <h2>What happened</h2>
+  <ol>
+    @for (step of steps(); track $index) {
+      <li>
+        <span>{{ describeStep(step.toStatus) }}</span>
+        <time [attr.datetime]="step.occurredAt">
+          @if ($first) {
+            {{ step.occurredAt | date: 'MMM d, HH:mm:ss' }}
+          } @else {
+            {{ secondsSinceStart(step) }} s later
+          }
+        </time>
+      </li>
+    }
+  </ol>
+  <p><a routerLink="/">Send another transfer</a></p>
+}
