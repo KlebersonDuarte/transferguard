@@ -11,6 +11,7 @@ declare -A tokens
 for user in ana bruno diego olivia; do
   tokens[$user]=$(bash scripts/login.sh "$user")
 done
+foreign_token=$(bash scripts/login.sh ana admin-cli)
 
 expect() {
   local description=$1 status=$2 text=$3
@@ -60,7 +61,7 @@ expect "sign-in is required" 401 '"UNAUTHENTICATED"' "$accounts/api/v1/accounts"
 expect "customer header is ignored" 401 '"UNAUTHENTICATED"' \
   -H "X-Customer-Id: ana" "$transfers/api/v1/transfers"
 expect "token of another application is refused" 401 '"UNAUTHENTICATED"' \
-  -H "Authorization: Bearer $(bash scripts/login.sh ana admin-cli)" "$accounts/api/v1/accounts"
+  -H "Authorization: Bearer $foreign_token" "$accounts/api/v1/accounts"
 expect "operator has no accounts" 403 '"FORBIDDEN"' \
   -H "Authorization: Bearer ${tokens[olivia]}" "$accounts/api/v1/accounts"
 expect "customer cannot review failed messages" 403 '"FORBIDDEN"' \
@@ -99,11 +100,16 @@ printf '%s|garbage\n' "$key" | docker compose exec -T kafka \
   --reader-property parse.key=true --reader-property key.separator='|'
 operator="Authorization: Bearer ${tokens[olivia]}"
 for _ in {1..40}; do
-  response=$(curl -sS -H "$operator" "$transfers/api/v1/operations/dead-letters?status=OPEN&size=1")
-  [[ "$response" == *"$key"* ]] && break
+  letters=$(curl -sS -H "$operator" "$transfers/api/v1/operations/dead-letters?status=OPEN&size=100")
+  response=$(grep -oE "\{[^{}]*\"key\":\"$key\"" <<<"$letters") && break
   sleep 0.5
 done
 letter=$(field id)
+if [[ -z "$letter" ]]; then
+  printf 'FAIL  the failed message was not stored\n'
+  exit 1
+fi
+printf 'ok    failed message is stored\n'
 expect "operator sends a failed message again" 202 '"replayedBy":"olivia"' \
   -X POST -H "$operator" "$transfers/api/v1/operations/dead-letters/$letter/replay"
 expect "a message is sent again only once" 409 '"ALREADY_REPLAYED"' \
