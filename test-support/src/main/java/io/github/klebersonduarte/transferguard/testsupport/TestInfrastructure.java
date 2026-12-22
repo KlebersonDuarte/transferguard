@@ -1,5 +1,6 @@
 package io.github.klebersonduarte.transferguard.testsupport;
 
+import java.io.IOException;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.test.context.DynamicPropertyRegistrar;
@@ -34,14 +35,21 @@ public class TestInfrastructure {
   }
 
   @Bean
+  TokenIssuer tokenIssuer() throws IOException {
+    return new TokenIssuer();
+  }
+
+  @Bean
   DynamicPropertyRegistrar infrastructureProperties(
-      PostgreSQLContainer postgres, KafkaContainer kafka) {
+      PostgreSQLContainer postgres, KafkaContainer kafka, TokenIssuer tokens) {
     return registry -> {
       registry.add("DB_HOST", postgres::getHost);
       registry.add("DB_PORT", postgres::getFirstMappedPort);
       registry.add("DB_OWNER_PASSWORD", () -> OWNER_PASSWORD);
       registry.add("DB_APP_PASSWORD", () -> APP_PASSWORD);
       registry.add("KAFKA_BOOTSTRAP_SERVERS", kafka::getBootstrapServers);
+      registry.add("AUTH_ISSUER", () -> TokenIssuer.ISSUER);
+      registry.add("AUTH_KEYS_URL", tokens::keysUrl);
     };
   }
 

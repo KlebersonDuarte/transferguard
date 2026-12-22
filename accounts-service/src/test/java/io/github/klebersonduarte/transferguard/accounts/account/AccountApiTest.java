@@ -12,11 +12,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import io.github.klebersonduarte.transferguard.accounts.IntegrationTest;
 import io.github.klebersonduarte.transferguard.accounts.hold.HoldService;
 import io.github.klebersonduarte.transferguard.accounts.hold.ReservationRequest;
+import io.github.klebersonduarte.transferguard.testsupport.TokenIssuer;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.json.JsonCompareMode;
 import org.springframework.test.web.servlet.MockMvc;
@@ -26,11 +28,14 @@ class AccountApiTest extends IntegrationTest {
 
   @Autowired MockMvc mvc;
   @Autowired HoldService holds;
+  @Autowired TokenIssuer tokens;
 
   private final String customer = "customer-" + UUID.randomUUID();
 
   private ResultActions getAs(String customerId, String path) throws Exception {
-    return mvc.perform(get("/api/v1/accounts" + path).header("X-Customer-Id", customerId));
+    return mvc.perform(
+        get("/api/v1/accounts" + path)
+            .header(HttpHeaders.AUTHORIZATION, tokens.customer(customerId)));
   }
 
   private UUID transfer(String source, String destination, long amountCents) {
@@ -129,12 +134,14 @@ class AccountApiTest extends IntegrationTest {
   }
 
   @Test
-  void requiresACustomer() throws Exception {
-    mvc.perform(get("/api/v1/accounts"))
-        .andExpect(status().isBadRequest())
-        .andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
-    getAs(" ", "").andExpect(status().isBadRequest());
-    getAs("a".repeat(101), "").andExpect(status().isBadRequest());
+  void requiresASignedInCustomer() throws Exception {
+    mvc.perform(get("/api/v1/accounts").header("X-Customer-Id", customer))
+        .andExpect(status().isUnauthorized())
+        .andExpect(jsonPath("$.code").value("UNAUTHENTICATED"));
+    mvc.perform(
+            get("/api/v1/accounts").header(HttpHeaders.AUTHORIZATION, tokens.operator("olivia")))
+        .andExpect(status().isForbidden())
+        .andExpect(jsonPath("$.code").value("FORBIDDEN"));
   }
 
   @Test
@@ -146,7 +153,8 @@ class AccountApiTest extends IntegrationTest {
 
   @Test
   void accountsAreReadOnly() throws Exception {
-    mvc.perform(post("/api/v1/accounts").header("X-Customer-Id", customer))
+    mvc.perform(
+            post("/api/v1/accounts").header(HttpHeaders.AUTHORIZATION, tokens.customer(customer)))
         .andExpect(status().isMethodNotAllowed())
         .andExpect(jsonPath("$.code").value("METHOD_NOT_ALLOWED"));
   }
@@ -156,6 +164,6 @@ class AccountApiTest extends IntegrationTest {
     mvc.perform(get("/actuator/health/readiness"))
         .andExpect(status().isOk())
         .andExpect(content().json("{\"status\":\"UP\"}", JsonCompareMode.STRICT));
-    mvc.perform(get("/actuator/env")).andExpect(status().isNotFound());
+    mvc.perform(get("/actuator/env")).andExpect(status().isUnauthorized());
   }
 }

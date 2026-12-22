@@ -13,6 +13,15 @@ spring:
     url: ${spring.datasource.url}
     user: ${transferguard.database}_owner
     password: ${DB_OWNER_PASSWORD}
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${AUTH_ISSUER:http://127.0.0.1:8180/realms/transferguard}
+          jwk-set-uri: ${AUTH_KEYS_URL:${spring.security.oauth2.resourceserver.jwt.issuer-uri}/protocol/openid-connect/certs}
+          audiences: transferguard-api
+          authorities-claim-name: roles
+          authority-prefix: ROLE_
   task:
     scheduling:
       pool:

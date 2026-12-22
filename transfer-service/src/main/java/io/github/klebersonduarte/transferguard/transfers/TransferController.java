@@ -1,5 +1,6 @@
 package io.github.klebersonduarte.transferguard.transfers;
 
+import io.github.klebersonduarte.transferguard.common.security.CurrentUser;
 import io.github.klebersonduarte.transferguard.common.web.ApiException;
 import io.github.klebersonduarte.transferguard.common.web.PageResponse;
 import jakarta.validation.Valid;
@@ -25,8 +26,6 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/v1/transfers")
 class TransferController {
 
-  private static final String CUSTOMER_HEADER = "X-Customer-Id";
-
   private final TransferService service;
   private final TransferRepository transfers;
 
@@ -37,7 +36,7 @@ class TransferController {
 
   @PostMapping
   ResponseEntity<TransferResponse> submit(
-      @RequestHeader(CUSTOMER_HEADER) @NotBlank @Size(max = 100) String customerId,
+      @CurrentUser String customerId,
       @RequestHeader("Idempotency-Key") @NotBlank @Size(max = 100) String idempotencyKey,
       @RequestBody @Valid TransferRequest request) {
     if (request.isToSameAccount()) {
@@ -61,7 +60,7 @@ class TransferController {
 
   @GetMapping
   PageResponse<TransferResponse> list(
-      @RequestHeader(CUSTOMER_HEADER) @NotBlank @Size(max = 100) String customerId,
+      @CurrentUser String customerId,
       @RequestParam(required = false) TransferStatus status,
       @RequestParam(defaultValue = "0") @Min(0) int page,
       @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
@@ -69,16 +68,12 @@ class TransferController {
   }
 
   @GetMapping("/{id}")
-  TransferResponse get(
-      @RequestHeader(CUSTOMER_HEADER) @NotBlank @Size(max = 100) String customerId,
-      @PathVariable UUID id) {
+  TransferResponse get(@CurrentUser String customerId, @PathVariable UUID id) {
     return TransferResponse.from(findOwned(id, customerId));
   }
 
   @GetMapping("/{id}/history")
-  List<TransferStep> history(
-      @RequestHeader(CUSTOMER_HEADER) @NotBlank @Size(max = 100) String customerId,
-      @PathVariable UUID id) {
+  List<TransferStep> history(@CurrentUser String customerId, @PathVariable UUID id) {
     return transfers.history(findOwned(id, customerId).id());
   }
 

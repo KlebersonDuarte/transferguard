@@ -1,0 +1,157 @@
+{
+  "realm": "transferguard",
+  "enabled": true,
+  "bruteForceProtected": true,
+  "roles": {
+    "realm": [
+      {
+        "name": "customer",
+        "description": "Uses their own accounts and transfers"
+      },
+      {
+        "name": "operator",
+        "description": "Reviews transfers that need attention and failed messages"
+      }
+    ]
+  },
+  "users": [
+    {
+      "id": "ana",
+      "username": "ana",
+      "enabled": true,
+      "firstName": "Ana",
+      "lastName": "Demo",
+      "email": "ana@example.com",
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${DEMO_PASSWORD}"
+        }
+      ],
+      "realmRoles": [
+        "customer"
+      ]
+    },
+    {
+      "id": "bruno",
+      "username": "bruno",
+      "enabled": true,
+      "firstName": "Bruno",
+      "lastName": "Demo",
+      "email": "bruno@example.com",
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${DEMO_PASSWORD}"
+        }
+      ],
+      "realmRoles": [
+        "customer"
+      ]
+    },
+    {
+      "id": "carla",
+      "username": "carla",
+      "enabled": true,
+      "firstName": "Carla",
+      "lastName": "Demo",
+      "email": "carla@example.com",
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${DEMO_PASSWORD}"
+        }
+      ],
+      "realmRoles": [
+        "customer"
+      ]
+    },
+    {
+      "id": "diego",
+      "username": "diego",
+      "enabled": true,
+      "firstName": "Diego",
+      "lastName": "Demo",
+      "email": "diego@example.com",
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${DEMO_PASSWORD}"
+        }
+      ],
+      "realmRoles": [
+        "customer"
+      ]
+    },
+    {
+      "id": "olivia",
+      "username": "olivia",
+      "enabled": true,
+      "firstName": "Olivia",
+      "lastName": "Demo",
+      "email": "olivia@example.com",
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${DEMO_PASSWORD}"
+        }
+      ],
+      "realmRoles": [
+        "operator"
+      ]
+    }
+  ],
+  "clients": [
+    {
+      "clientId": "transferguard-cli",
+      "description": "Sign-in from the terminal, for local tests only",
+      "publicClient": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": true,
+      "fullScopeAllowed": false,
+      "attributes": {
+        "access.token.lifespan": "900"
+      },
+      "defaultClientScopes": [
+        "basic"
+      ],
+      "optionalClientScopes": [],
+      "protocolMappers": [
+        {
+          "name": "audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "transferguard-api",
+            "access.token.claim": "true"
+          }
+        },
+        {
+          "name": "roles",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "config": {
+            "claim.name": "roles",
+            "jsonType.label": "String",
+            "multivalued": "true",
+            "access.token.claim": "true"
+          }
+        }
+      ]
+    }
+  ],
+  "scopeMappings": [
+    {
+      "client": "transferguard-cli",
+      "roles": [
+        "customer",
+        "operator"
+      ]
+    }
+  ]
+}

@@ -5,16 +5,18 @@ cd "$(dirname "$0")/.."
 accounts="http://127.0.0.1:8081"
 transfers="http://127.0.0.1:8082"
 
+token=$(bash scripts/login.sh ana)
+
 field() {
   sed -nE "s/.*\"$1\":\"?([^\",}]+).*/\1/p" | head -1
 }
 
 balance() {
-  curl -sS -H "X-Customer-Id: ana" "$accounts/api/v1/accounts/100001" | field availableCents
+  curl -sS -H "Authorization: Bearer $token" "$accounts/api/v1/accounts/100001" | field availableCents
 }
 
 status() {
-  curl -sS -H "X-Customer-Id: ana" "$transfers/api/v1/transfers/$id" | field status
+  curl -sS -H "Authorization: Bearer $token" "$transfers/api/v1/transfers/$id" | field status
 }
 
 fail() {
@@ -27,7 +29,7 @@ docker compose stop risk-service > /dev/null 2>&1
 before=$(balance)
 
 id=$(curl -sS -X POST "$transfers/api/v1/transfers" \
-  -H "X-Customer-Id: ana" -H "Idempotency-Key: outage-$(date +%s)" \
+  -H "Authorization: Bearer $token" -H "Idempotency-Key: outage-$(date +%s)" \
   -H "Content-Type: application/json" \
   -d '{"sourceAccountNumber":"100001","destinationAccountNumber":"100002","amountCents":1000}' \
   | field id)
