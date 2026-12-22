@@ -102,6 +102,17 @@ Diego has enough money for R$ 6,000.00, but the risk rules decline it:
 curl.exe -H "X-Customer-Id: diego" http://127.0.0.1:8082/api/v1/transfers
 ```
 
+The risk rules can be changed in `.env`:
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `RISK_AMOUNT_LIMIT_CENTS` | 500000 | Highest amount per transfer |
+| `RISK_NIGHT_LIMIT_CENTS` | 100000 | Highest amount per transfer at night |
+| `RISK_NIGHT_START_HOUR`, `RISK_NIGHT_END_HOUR` | 20, 6 | Night hours |
+| `RISK_TIME_ZONE` | America/Sao_Paulo | Time zone of the night hours |
+| `RISK_FREQUENCY_LIMIT` | 5 | Transfers per account in the window, 0 disables the rule |
+| `RISK_FREQUENCY_WINDOW` | 10m | Length of the window |
+
 Stop with `docker compose down`. Adding `-v` also deletes the data.
 
 When a new version adds a database, add its passwords from `.env.example` to `.env` and run:
@@ -126,6 +137,8 @@ docker compose -f risk-service/compose.test.yaml run --rm tests
 ```
 
 With the stack running, `bash scripts/smoke-test.sh` checks it through HTTP and `bash scripts/risk-outage-test.sh` stops `risk-service` to confirm that the money returns. The smoke test makes one risk-assessed transfer per run, so the frequency rule declines it after five runs in 10 minutes. Set `RISK_FREQUENCY_LIMIT=0` to disable the rule.
+
+`bash scripts/scan-images.sh` checks the built images for known vulnerabilities.
 
 After changing a message in `contracts`, run `bash scripts/generate-go-contracts.sh`.
 
