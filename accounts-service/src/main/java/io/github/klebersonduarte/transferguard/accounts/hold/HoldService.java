@@ -9,7 +9,6 @@ import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Reserves, settles and releases money. Repeating an operation returns the first result. */
 @Service
 public class HoldService {
 
@@ -24,7 +23,7 @@ public class HoldService {
   }
 
   @Transactional
-  public Hold reserve(ReserveFunds command) {
+  public Hold reserve(ReservationRequest command) {
     UUID transferId = command.transferId();
     Optional<Hold> existing = lockAndFind(transferId);
     if (existing.isPresent()) {
@@ -34,7 +33,7 @@ public class HoldService {
     Optional<Account> source =
         accounts
             .findByNumberAndOwner(command.sourceAccountNumber(), command.customerId())
-            .map(account -> accounts.lock(List.of(account.id())).getFirst())
+            .map(account -> accounts.lockInIdOrder(List.of(account.id())).getFirst())
             .filter(Account::isActive);
     if (source.isEmpty()) {
       return reject(transferId, RejectionReason.SOURCE_ACCOUNT_UNAVAILABLE);
@@ -68,7 +67,7 @@ public class HoldService {
       case REJECTED, RELEASED ->
           throw new HoldStateException("Cannot settle a hold in state " + hold.status());
       case ACTIVE -> {
-        accounts.lock(List.of(hold.sourceAccountId(), hold.destinationAccountId()));
+        accounts.lockInIdOrder(List.of(hold.sourceAccountId(), hold.destinationAccountId()));
         accounts.changeReserved(hold.sourceAccountId(), -hold.amountCents());
         ledger.post(
             transferId, hold.sourceAccountId(), hold.destinationAccountId(), hold.amountCents());
@@ -77,7 +76,6 @@ public class HoldService {
     };
   }
 
-  /** Releasing an unknown transfer leaves a marker, so that a late reservation is refused. */
   @Transactional
   public Hold release(UUID transferId) {
     Optional<Hold> existing = lockAndFind(transferId);

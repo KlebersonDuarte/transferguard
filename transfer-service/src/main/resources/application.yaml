@@ -1,0 +1,17 @@
+spring:
+  application:
+    name: transfer-service
+  config:
+    import: classpath:service-defaults.yaml
+  jackson:
+    deserialization:
+      accept-float-as-int: false
+    mapper:
+      allow-coercion-of-scalars: false
+
+server:
+  port: 8082
+
+transferguard:
+  database: transfers
+  simulated-risk: false

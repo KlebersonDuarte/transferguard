@@ -3,15 +3,10 @@ package io.github.klebersonduarte.transferguard.accounts.hold;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.klebersonduarte.transferguard.accounts.IntegrationTest;
+import io.github.klebersonduarte.transferguard.testsupport.Concurrently;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
-import java.util.concurrent.Callable;
-import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.Executors;
-import java.util.concurrent.Future;
-import java.util.concurrent.TimeUnit;
-import java.util.function.IntFunction;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -21,40 +16,19 @@ class HoldConcurrencyTest extends IntegrationTest {
 
   @Autowired HoldService holds;
 
-  private static <T> List<T> runTogether(int tasks, IntFunction<Callable<T>> task)
-      throws Exception {
-    var start = new CountDownLatch(1);
-    try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
-      List<Future<T>> futures = new ArrayList<>();
-      for (int i = 0; i < tasks; i++) {
-        Callable<T> callable = task.apply(i);
-        futures.add(
-            executor.submit(() -> {
-              start.await();
-              return callable.call();
-            }));
-      }
-      start.countDown();
-      List<T> results = new ArrayList<>();
-      for (Future<T> future : futures) {
-        results.add(future.get(50, TimeUnit.SECONDS));
-      }
-      return results;
-    }
-  }
-
   @Test
   void oneHundredReservationsWithFundsForTenAcceptExactlyTen() throws Exception {
     String source = openAccount("ana", 10_000);
     String destination = openAccount("bruno", 0);
 
     List<Hold> results =
-        runTogether(
+        Concurrently.run(
             100,
             i ->
                 () ->
                     holds.reserve(
-                        new ReserveFunds(UUID.randomUUID(), "ana", source, destination, 1_000)));
+                        new ReservationRequest(
+                            UUID.randomUUID(), "ana", source, destination, 1_000)));
 
     assertThat(results).filteredOn(hold -> hold.status() == HoldStatus.ACTIVE).hasSize(10);
     assertThat(results)
@@ -67,9 +41,9 @@ class HoldConcurrencyTest extends IntegrationTest {
   void simultaneousRepetitionsReserveOnce() throws Exception {
     String source = openAccount("ana", 10_000);
     String destination = openAccount("bruno", 0);
-    var command = new ReserveFunds(UUID.randomUUID(), "ana", source, destination, 1_000);
+    var command = new ReservationRequest(UUID.randomUUID(), "ana", source, destination, 1_000);
 
-    List<Hold> results = runTogether(20, i -> () -> holds.reserve(command));
+    List<Hold> results = Concurrently.run(20, i -> () -> holds.reserve(command));
 
     assertThat(results).allMatch(hold -> hold.status() == HoldStatus.ACTIVE);
     assertThat(reserved(source)).isEqualTo(1_000);
@@ -84,7 +58,7 @@ class HoldConcurrencyTest extends IntegrationTest {
       boolean fromAna = i % 2 == 0;
       Hold hold =
           holds.reserve(
-              new ReserveFunds(
+              new ReservationRequest(
                   UUID.randomUUID(),
                   fromAna ? "ana" : "bruno",
                   fromAna ? ana : bruno,
@@ -93,7 +67,7 @@ class HoldConcurrencyTest extends IntegrationTest {
       transfers.add(hold.transferId());
     }
 
-    runTogether(60, i -> () -> holds.settle(transfers.get(i)));
+    Concurrently.run(60, i -> () -> holds.settle(transfers.get(i)));
 
     assertThat(balance(ana)).isEqualTo(100_000 - 30 * 1_000 + 30 * 700);
     assertThat(balance(bruno)).isEqualTo(100_000 + 30 * 1_000 - 30 * 700);
@@ -104,10 +78,10 @@ class HoldConcurrencyTest extends IntegrationTest {
     String source = openAccount("ana", 10_000);
     String destination = openAccount("bruno", 0);
     UUID transferId = UUID.randomUUID();
-    holds.reserve(new ReserveFunds(transferId, "ana", source, destination, 1_000));
+    holds.reserve(new ReservationRequest(transferId, "ana", source, destination, 1_000));
 
     List<Boolean> succeeded =
-        runTogether(
+        Concurrently.run(
             2,
             i ->
                 () -> {

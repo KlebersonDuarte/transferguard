@@ -6,16 +6,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.context.annotation.Import;
-import org.springframework.jdbc.core.simple.JdbcClient;
 
-@SpringBootTest
-@Import(PostgresTestConfiguration.class)
-class DatabasePermissionsTest {
-
-  @Autowired JdbcClient jdbc;
+class DatabasePermissionsTest extends IntegrationTest {
 
   @ParameterizedTest
   @ValueSource(
@@ -26,6 +18,8 @@ class DatabasePermissionsTest {
         "DELETE FROM accounts",
         "UPDATE accounts SET owner_id = 'someone-else'",
         "UPDATE holds SET amount_cents = 1",
+        "UPDATE outbox SET payload = ''",
+        "DELETE FROM processed_messages",
         "CREATE TABLE intruder (id INT)"
       })
   void runtimeUserCannotRewriteHistory(String statement) {

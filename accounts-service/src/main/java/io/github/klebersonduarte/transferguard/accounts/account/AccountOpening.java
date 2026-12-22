@@ -5,7 +5,6 @@ import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Opens fictitious customer accounts. There is no public operation for this. */
 @Service
 public class AccountOpening {
 
@@ -19,7 +18,6 @@ public class AccountOpening {
     this.ledger = ledger;
   }
 
-  /** Returns false when the number is already in use. */
   @Transactional
   public boolean open(String number, String ownerId, long openingBalanceCents) {
     if (openingBalanceCents < 0) {
@@ -30,7 +28,7 @@ public class AccountOpening {
       return false;
     }
     if (openingBalanceCents > 0) {
-      accounts.lock(List.of(FUNDING_ACCOUNT_ID, id));
+      accounts.lockInIdOrder(List.of(FUNDING_ACCOUNT_ID, id));
       ledger.post(null, FUNDING_ACCOUNT_ID, id, openingBalanceCents);
     }
     return true;

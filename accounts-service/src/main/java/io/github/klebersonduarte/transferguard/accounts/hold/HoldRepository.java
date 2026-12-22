@@ -14,7 +14,6 @@ class HoldRepository {
     this.jdbc = jdbc;
   }
 
-  /** Works even before the hold exists. The lock ends with the transaction. */
   void lockTransfer(UUID transferId) {
     jdbc.sql("SELECT pg_advisory_xact_lock(hashtextextended(:id, 0))")
         .param("id", transferId.toString())

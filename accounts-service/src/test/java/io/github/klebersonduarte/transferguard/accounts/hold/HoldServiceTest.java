@@ -29,7 +29,8 @@ class HoldServiceTest extends IntegrationTest {
   }
 
   private Hold reserve(long amountCents) {
-    return holds.reserve(new ReserveFunds(transferId, "ana", source, destination, amountCents));
+    return holds.reserve(
+        new ReservationRequest(transferId, "ana", source, destination, amountCents));
   }
 
   private void assertRejected(Hold hold, RejectionReason reason) {
@@ -64,7 +65,7 @@ class HoldServiceTest extends IntegrationTest {
 
   @Test
   void moneyAlreadyReservedCannotBeReservedAgain() {
-    holds.reserve(new ReserveFunds(UUID.randomUUID(), "ana", source, destination, 10_000));
+    holds.reserve(new ReservationRequest(UUID.randomUUID(), "ana", source, destination, 10_000));
 
     Hold hold = reserve(1);
 
@@ -86,9 +87,10 @@ class HoldServiceTest extends IntegrationTest {
 
   @Test
   void someoneElsesAccountLooksUnknown() {
-    Hold foreign = holds.reserve(new ReserveFunds(transferId, "bruno", source, destination, 1_000));
+    Hold foreign =
+        holds.reserve(new ReservationRequest(transferId, "bruno", source, destination, 1_000));
     Hold unknown =
-        holds.reserve(new ReserveFunds(UUID.randomUUID(), "bruno", "1", destination, 1_000));
+        holds.reserve(new ReservationRequest(UUID.randomUUID(), "bruno", "1", destination, 1_000));
 
     assertRejected(foreign, SOURCE_ACCOUNT_UNAVAILABLE);
     assertThat(unknown.reason()).isEqualTo(foreign.reason());
@@ -109,7 +111,8 @@ class HoldServiceTest extends IntegrationTest {
   @Test
   void rejectsUnknownInternalOrSameDestination() {
     for (String number : new String[] {"1", "000000", source}) {
-      Hold hold = holds.reserve(new ReserveFunds(UUID.randomUUID(), "ana", source, number, 1_000));
+      Hold hold =
+          holds.reserve(new ReservationRequest(UUID.randomUUID(), "ana", source, number, 1_000));
       assertRejected(hold, DESTINATION_ACCOUNT_UNAVAILABLE);
     }
   }

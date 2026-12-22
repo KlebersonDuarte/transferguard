@@ -1,0 +1,43 @@
+package io.github.klebersonduarte.transferguard.common.messaging;
+
+import com.google.protobuf.MessageLite;
+import com.google.protobuf.util.Timestamps;
+import io.github.klebersonduarte.transferguard.contracts.v1.Metadata;
+import java.time.Instant;
+import java.util.UUID;
+import java.util.function.Function;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
+
+@Component
+public class Outbox {
+
+  private final JdbcClient jdbc;
+
+  public Outbox(JdbcClient jdbc) {
+    this.jdbc = jdbc;
+  }
+
+  @Transactional(propagation = Propagation.MANDATORY)
+  public void add(String topic, UUID transferId, Function<Metadata, MessageLite> message) {
+    UUID messageId = UUID.randomUUID();
+    Metadata metadata =
+        Metadata.newBuilder()
+            .setMessageId(messageId.toString())
+            .setTransferId(transferId.toString())
+            .setOccurredAt(Timestamps.fromMillis(Instant.now().toEpochMilli()))
+            .build();
+    jdbc.sql(
+            """
+            INSERT INTO outbox (message_id, topic, message_key, payload)
+            VALUES (:messageId, :topic, :key, :payload)
+            """)
+        .param("messageId", messageId)
+        .param("topic", topic)
+        .param("key", transferId.toString())
+        .param("payload", message.apply(metadata).toByteArray())
+        .update();
+  }
+}

@@ -2,7 +2,6 @@ package io.github.klebersonduarte.transferguard.accounts.hold;
 
 import java.util.UUID;
 
-/** Money set aside for one transfer. Accounts and amount are null when nothing was reserved. */
 public record Hold(
     UUID transferId,
     UUID sourceAccountId,

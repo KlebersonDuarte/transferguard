@@ -41,8 +41,7 @@ public class AccountRepository {
         .optional();
   }
 
-  /** Always locks in the same order, so opposite transfers cannot block each other. */
-  public List<Account> lock(Collection<UUID> ids) {
+  public List<Account> lockInIdOrder(Collection<UUID> ids) {
     return jdbc.sql(SELECT + "WHERE id IN (:ids) ORDER BY id FOR UPDATE")
         .param("ids", ids)
         .query(Account.class)

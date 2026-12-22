@@ -11,7 +11,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import io.github.klebersonduarte.transferguard.accounts.IntegrationTest;
 import io.github.klebersonduarte.transferguard.accounts.hold.HoldService;
-import io.github.klebersonduarte.transferguard.accounts.hold.ReserveFunds;
+import io.github.klebersonduarte.transferguard.accounts.hold.ReservationRequest;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -35,7 +35,7 @@ class AccountApiTest extends IntegrationTest {
 
   private UUID transfer(String source, String destination, long amountCents) {
     UUID transferId = UUID.randomUUID();
-    holds.reserve(new ReserveFunds(transferId, customer, source, destination, amountCents));
+    holds.reserve(new ReservationRequest(transferId, customer, source, destination, amountCents));
     holds.settle(transferId);
     return transferId;
   }
@@ -44,7 +44,7 @@ class AccountApiTest extends IntegrationTest {
   void showsBalanceReservedAndAvailableAmounts() throws Exception {
     String number = openAccount(customer, 250_000);
     String destination = openAccount("bruno", 0);
-    holds.reserve(new ReserveFunds(UUID.randomUUID(), customer, number, destination, 15_000));
+    holds.reserve(new ReservationRequest(UUID.randomUUID(), customer, number, destination, 15_000));
 
     String expected =
         """

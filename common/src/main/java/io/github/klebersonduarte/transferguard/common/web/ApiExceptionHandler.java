@@ -1,4 +1,4 @@
-package io.github.klebersonduarte.transferguard.accounts.web;
+package io.github.klebersonduarte.transferguard.common.web;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -14,15 +14,14 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
-/** Turns every error into an RFC 9457 problem with a stable code. */
 @RestControllerAdvice
 class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 
   private static final Logger LOG = LoggerFactory.getLogger(ApiExceptionHandler.class);
 
   @ExceptionHandler
-  ProblemDetail handle(NotFoundException exception) {
-    return problem(HttpStatus.NOT_FOUND, exception.getMessage());
+  ProblemDetail handle(ApiException exception) {
+    return problem(exception.status(), exception.code(), exception.getMessage());
   }
 
   @ExceptionHandler({
@@ -31,13 +30,19 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
   })
   ProblemDetail handleOutage(RuntimeException exception) {
     LOG.warn("Database unavailable: {}", exception.getClass().getSimpleName());
-    return problem(HttpStatus.SERVICE_UNAVAILABLE, "The service is temporarily unavailable.");
+    return problem(
+        HttpStatus.SERVICE_UNAVAILABLE,
+        codeFor(HttpStatus.SERVICE_UNAVAILABLE),
+        "The service is temporarily unavailable.");
   }
 
   @ExceptionHandler
   ProblemDetail handleUnexpected(Exception exception) {
     LOG.error("Unexpected error", exception);
-    return problem(HttpStatus.INTERNAL_SERVER_ERROR, "An unexpected error occurred.");
+    return problem(
+        HttpStatus.INTERNAL_SERVER_ERROR,
+        codeFor(HttpStatus.INTERNAL_SERVER_ERROR),
+        "An unexpected error occurred.");
   }
 
   @Override
@@ -55,9 +60,9 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     return response;
   }
 
-  private static ProblemDetail problem(HttpStatus status, String detail) {
+  private static ProblemDetail problem(HttpStatus status, String code, String detail) {
     ProblemDetail problem = ProblemDetail.forStatusAndDetail(status, detail);
-    problem.setProperty("code", codeFor(status));
+    problem.setProperty("code", code);
     return problem;
   }
 

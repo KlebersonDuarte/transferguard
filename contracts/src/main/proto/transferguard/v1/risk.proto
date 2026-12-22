@@ -1,0 +1,36 @@
+syntax = "proto3";
+
+package transferguard.v1;
+
+import "google/protobuf/timestamp.proto";
+import "transferguard/v1/metadata.proto";
+
+option java_multiple_files = true;
+option java_package = "io.github.klebersonduarte.transferguard.contracts.v1";
+
+message RiskCommand {
+  Metadata metadata = 1;
+  oneof command {
+    AssessTransfer assess_transfer = 2;
+  }
+}
+
+message AssessTransfer {
+  string source_account_number = 1;
+  int64 amount_cents = 2;
+  google.protobuf.Timestamp requested_at = 3;
+}
+
+message RiskEvent {
+  Metadata metadata = 1;
+  oneof event {
+    RiskApproved risk_approved = 2;
+    RiskDeclined risk_declined = 3;
+  }
+}
+
+message RiskApproved {}
+
+message RiskDeclined {
+  repeated string reason_codes = 1;
+}
