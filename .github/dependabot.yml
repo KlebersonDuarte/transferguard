@@ -7,14 +7,28 @@ updates:
     groups:
       minor-and-patch:
         update-types: [minor, patch]
+  - package-ecosystem: gomod
+    directory: /risk-service
+    schedule:
+      interval: weekly
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
   - package-ecosystem: docker
-    directory: /
+    directories: [/, /contracts, /risk-service]
     schedule:
       interval: weekly
+    ignore:
+      - dependency-name: maven
+      - dependency-name: "*"
+        update-types: [version-update:semver-major]
   - package-ecosystem: docker-compose
-    directory: /
+    directories: [/, /risk-service]
     schedule:
       interval: weekly
+    ignore:
+      - dependency-name: "*"
+        update-types: [version-update:semver-major]
   - package-ecosystem: github-actions
     directory: /
     schedule:

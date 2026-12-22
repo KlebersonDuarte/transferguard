@@ -27,15 +27,16 @@ balance() {
 }
 
 submit() {
+  local customer=${5:-ana} source=${6:-100001}
   expect "$1" "$2" '"id"' -X POST "$transfers/api/v1/transfers" \
-    -H "X-Customer-Id: ana" -H "Idempotency-Key: $3" -H "Content-Type: application/json" \
-    -d "{\"sourceAccountNumber\":\"100001\",\"destinationAccountNumber\":\"100002\",\"amountCents\":$4}"
+    -H "X-Customer-Id: $customer" -H "Idempotency-Key: $3" -H "Content-Type: application/json" \
+    -d "{\"sourceAccountNumber\":\"$source\",\"destinationAccountNumber\":\"100002\",\"amountCents\":$4}"
 }
 
 wait_for() {
-  local id=$1 status=$2
+  local id=$1 status=$2 customer=${3:-ana}
   for _ in {1..60}; do
-    response=$(curl -sS -H "X-Customer-Id: ana" "$transfers/api/v1/transfers/$id")
+    response=$(curl -sS -H "X-Customer-Id: $customer" "$transfers/api/v1/transfers/$id")
     [[ $(field status) == "$status" ]] && printf 'ok    transfer is %s\n' "$status" && return
     sleep 0.5
   done
@@ -61,6 +62,10 @@ submit "repeated request returns the same transfer" 200 "$key" 1
 
 submit "transfer above the balance is accepted" 202 "$key-large" 999999999
 wait_for "$(field id)" DECLINED
+
+submit "transfer above the risk limit is accepted" 202 "$key-risk" 500001 diego 100004
+wait_for "$(field id)" DECLINED diego
+[[ "$response" == *AMOUNT_LIMIT_EXCEEDED* ]]
 
 ana_after=$(balance ana 100001)
 bruno_after=$(balance bruno 100002)
