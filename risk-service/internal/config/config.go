@@ -45,7 +45,7 @@ func databaseURL(user, password string) string {
 		User:     url.UserPassword(user, password),
 		Host:     net.JoinHostPort(text("DB_HOST", "localhost"), text("DB_PORT", "5432")),
 		Path:     "risk_db",
-		RawQuery: "connect_timeout=5",
+		RawQuery: "connect_timeout=5&idle_in_transaction_session_timeout=60s",
 	}
 	return address.String()
 }

@@ -8,7 +8,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
-import org.springframework.transaction.CannotCreateTransactionException;
+import org.springframework.transaction.TransactionException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
@@ -24,10 +24,7 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     return problem(exception.status(), exception.code(), exception.getMessage());
   }
 
-  @ExceptionHandler({
-    DataAccessResourceFailureException.class,
-    CannotCreateTransactionException.class
-  })
+  @ExceptionHandler({DataAccessResourceFailureException.class, TransactionException.class})
   ProblemDetail handleOutage(RuntimeException exception) {
     LOG.warn("Database unavailable: {}", exception.getClass().getSimpleName());
     return problem(

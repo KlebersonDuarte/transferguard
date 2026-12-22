@@ -5,6 +5,10 @@ spring:
     password: ${DB_APP_PASSWORD}
     hikari:
       connection-timeout: 5000
+      data-source-properties:
+        socketTimeout: 30
+        tcpKeepAlive: true
+        options: -c idle_in_transaction_session_timeout=60s
   flyway:
     url: ${spring.datasource.url}
     user: ${transferguard.database}_owner
@@ -15,6 +19,8 @@ spring:
         size: 2
   kafka:
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    admin:
+      operation-timeout: 5s
     producer:
       value-serializer: org.apache.kafka.common.serialization.ByteArraySerializer
       acks: all

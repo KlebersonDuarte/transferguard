@@ -15,6 +15,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.jdbc.CannotGetJdbcConnectionException;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.transaction.TransactionSystemException;
 
 @WebMvcTest(AccountController.class)
 class DatabaseOutageTest {
@@ -32,6 +33,15 @@ class DatabaseOutageTest {
         .andExpect(status().isServiceUnavailable())
         .andExpect(jsonPath("$.code").value("SERVICE_UNAVAILABLE"))
         .andExpect(content().string(not(containsString("secret-host"))));
+  }
+
+  @Test
+  void connectionLostDuringATransactionIsTemporary() throws Exception {
+    when(accounts.findByOwner(any())).thenThrow(new TransactionSystemException("rollback failed"));
+
+    mvc.perform(get("/api/v1/accounts").header("X-Customer-Id", "ana"))
+        .andExpect(status().isServiceUnavailable())
+        .andExpect(jsonPath("$.code").value("SERVICE_UNAVAILABLE"));
   }
 
   @Test

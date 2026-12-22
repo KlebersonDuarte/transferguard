@@ -29,7 +29,7 @@ func TestDefaultsFollowTheBusinessRules(t *testing.T) {
 		policy.FrequencyLimit != 5 || policy.FrequencyWindow != 10*time.Minute {
 		t.Errorf("unexpected policy: %+v", policy)
 	}
-	if want := "postgres://risk_app:p%40ss%2Fword@postgres:5432/risk_db?connect_timeout=5"; config.AppURL != want {
+	if want := "postgres://risk_app:p%40ss%2Fword@postgres:5432/risk_db?connect_timeout=5&idle_in_transaction_session_timeout=60s"; config.AppURL != want {
 		t.Errorf("got %s, want %s", config.AppURL, want)
 	}
 }
