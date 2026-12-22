@@ -8,6 +8,7 @@ import (
 	"encoding/binary"
 	"errors"
 	"slices"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -181,6 +182,25 @@ func TestConsumer(t *testing.T) {
 		kafka.send(id, encode(t, command(id, 500_000)))
 		if kafka.receiveAnswer(id).GetRiskApproved() == nil {
 			t.Error("transfer was not approved")
+		}
+	})
+
+	t.Run("continues the trace of the command", func(t *testing.T) {
+		const traceID = "4bf92f3577b34da6a3ce929d0e0e4736"
+		id := uuid.NewString()
+		record := &kgo.Record{
+			Topic: CommandsTopic,
+			Key:   []byte(id),
+			Value: encode(t, command(id, 1)),
+			Headers: []kgo.RecordHeader{
+				{Key: "traceparent", Value: []byte("00-" + traceID + "-00f067aa0ba902b7-01")},
+			},
+		}
+		if err := kafka.kafka.ProduceSync(t.Context(), record).FirstErr(); err != nil {
+			t.Fatal(err)
+		}
+		if got := string(header(kafka.receive(EventsTopic, id), "traceparent")); !strings.Contains(got, traceID) {
+			t.Errorf("traceparent = %q, want trace %s", got, traceID)
 		}
 	})
 

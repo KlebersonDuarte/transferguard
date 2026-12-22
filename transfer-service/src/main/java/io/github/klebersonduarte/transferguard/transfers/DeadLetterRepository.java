@@ -40,12 +40,14 @@ class DeadLetterRepository {
             .param("offset", (long) page * size)
             .query(DeadLetter.class)
             .list();
-    long total =
-        jdbc.sql("SELECT count(*) FROM dead_letters" + STATUS_FILTER)
-            .param("status", statusName)
-            .query(Long.class)
-            .single();
-    return PageResponse.of(letters, page, size, total);
+    return PageResponse.of(letters, page, size, count(status));
+  }
+
+  long count(DeadLetterStatus status) {
+    return jdbc.sql("SELECT count(*) FROM dead_letters" + STATUS_FILTER)
+        .param("status", status == null ? null : status.name())
+        .query(Long.class)
+        .single();
   }
 
   Optional<DeadLetter> lock(UUID id) {

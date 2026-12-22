@@ -1,0 +1,27 @@
+x-telemetry: &telemetry
+  OTEL_EXPORTER_OTLP_ENDPOINT: http://grafana:4318
+  OTEL_METRICS_EXPORTER: otlp
+
+services:
+  accounts-service:
+    environment: *telemetry
+  transfer-service:
+    environment: *telemetry
+  risk-service:
+    environment: *telemetry
+
+  grafana:
+    image: grafana/otel-lgtm:0.44.0
+    environment:
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Editor
+      GF_PLUGINS_PREINSTALL_DISABLED: "true"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /dashboards/transferguard.json
+    volumes:
+      - ./infra/grafana/provider.yaml:/otel-lgtm/grafana/conf/provisioning/dashboards/transferguard.yaml:ro
+      - ./infra/grafana/dashboards:/dashboards:ro
+    ports:
+      - "127.0.0.1:3000:3000"
+    mem_limit: 1536m
+    healthcheck:
+      interval: 5s
+      retries: 30

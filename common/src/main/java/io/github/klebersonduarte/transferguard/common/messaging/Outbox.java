@@ -30,6 +30,12 @@ public class Outbox {
         .single();
   }
 
+  long countUnsent() {
+    return jdbc.sql("SELECT count(*) FROM outbox WHERE published_at IS NULL")
+        .query(Long.class)
+        .single();
+  }
+
   @Transactional(propagation = Propagation.MANDATORY)
   public void add(String topic, UUID transferId, Function<Metadata, MessageLite> message) {
     UUID messageId = UUID.randomUUID();
