@@ -42,7 +42,7 @@ public class AccountRepository {
   }
 
   public List<Account> lockInIdOrder(Collection<UUID> ids) {
-    return jdbc.sql(SELECT + "WHERE id IN (:ids) ORDER BY id FOR UPDATE")
+    return jdbc.sql(SELECT + "WHERE id IN (:ids) ORDER BY id FOR NO KEY UPDATE")
         .param("ids", ids)
         .query(Account.class)
         .list();

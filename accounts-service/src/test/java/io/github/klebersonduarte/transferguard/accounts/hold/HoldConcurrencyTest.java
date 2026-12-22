@@ -49,28 +49,44 @@ class HoldConcurrencyTest extends IntegrationTest {
     assertThat(reserved(source)).isEqualTo(1_000);
   }
 
+  private static ReservationRequest alternating(int i, String ana, String bruno) {
+    return i % 2 == 0
+        ? new ReservationRequest(UUID.randomUUID(), "ana", ana, bruno, 1_000)
+        : new ReservationRequest(UUID.randomUUID(), "bruno", bruno, ana, 700);
+  }
+
+  @Test
+  void oppositeReservationsDoNotDeadlock() throws Exception {
+    String ana = openAccount("ana", 100_000);
+    String bruno = openAccount("bruno", 100_000);
+
+    Concurrently.run(60, i -> () -> holds.reserve(alternating(i, ana, bruno)));
+
+    assertThat(reserved(ana)).isEqualTo(30 * 1_000);
+    assertThat(reserved(bruno)).isEqualTo(30 * 700);
+  }
+
   @Test
   void oppositeTransfersSettleWithoutDeadlock() throws Exception {
     String ana = openAccount("ana", 100_000);
     String bruno = openAccount("bruno", 100_000);
     List<UUID> transfers = new ArrayList<>();
     for (int i = 0; i < 60; i++) {
-      boolean fromAna = i % 2 == 0;
-      Hold hold =
-          holds.reserve(
-              new ReservationRequest(
-                  UUID.randomUUID(),
-                  fromAna ? "ana" : "bruno",
-                  fromAna ? ana : bruno,
-                  fromAna ? bruno : ana,
-                  fromAna ? 1_000 : 700));
-      transfers.add(hold.transferId());
+      transfers.add(holds.reserve(alternating(i, ana, bruno)).transferId());
     }
 
-    Concurrently.run(60, i -> () -> holds.settle(transfers.get(i)));
+    Concurrently.run(
+        120,
+        i ->
+            () ->
+                i < 60
+                    ? holds.settle(transfers.get(i))
+                    : holds.reserve(alternating(i, ana, bruno)));
 
     assertThat(balance(ana)).isEqualTo(100_000 - 30 * 1_000 + 30 * 700);
     assertThat(balance(bruno)).isEqualTo(100_000 + 30 * 1_000 - 30 * 700);
+    assertThat(reserved(ana)).isEqualTo(30 * 1_000);
+    assertThat(reserved(bruno)).isEqualTo(30 * 700);
   }
 
   @Test
