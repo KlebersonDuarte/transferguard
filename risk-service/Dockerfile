@@ -7,7 +7,7 @@ COPY internal internal
 RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /risk-service ./cmd/risk-service
 
 FROM alpine:3.25.1
-RUN adduser -S -H app
+RUN apk upgrade --no-cache && adduser -S -H app
 COPY --from=build /risk-service /usr/local/bin/risk-service
 USER app
 ENTRYPOINT ["risk-service"]
