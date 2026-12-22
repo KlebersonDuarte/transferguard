@@ -2,64 +2,76 @@ import { DatePipe } from '@angular/common';
 import { httpResource } from '@angular/common/http';
 import { Component, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { isFinal, Page, Transfer } from '../api/model';
+import { Page, Transfer } from '../api/model';
+import { Rosette } from '../note/rosette';
+import { EmptyState } from '../shared/empty-state';
 import { keepLast } from '../shared/keep-last';
 import { LoadError } from '../shared/load-error';
 import { MoneyPipe } from '../shared/money';
 import { Pager } from '../shared/pager';
-import { describeStatus } from '../shared/wording';
+import { StatusMark } from '../shared/status-mark';
 
 @Component({
   selector: 'app-transfer-list',
-  imports: [DatePipe, LoadError, MoneyPipe, Pager, RouterLink],
+  imports: [DatePipe, EmptyState, LoadError, MoneyPipe, Pager, Rosette, RouterLink, StatusMark],
   template: `
     <h2>Your transfers</h2>
     @if (transfers.error()) {
       <app-load-error (retry)="transfers.reload()" />
     } @else if (shown(); as current) {
       @if (current.totalElements === 0) {
-        <p>Nothing sent yet. Your first transfer will appear here.</p>
+        <app-empty-state title="Nothing sent yet">
+          Your first transfer will appear here.
+        </app-empty-state>
       } @else {
-        <div class="scroll">
-          <table>
-            <thead>
-              <tr>
-                <th scope="col">When</th>
-                <th scope="col">To account</th>
-                <th scope="col">Result</th>
-                <th scope="col" class="amount">Amount</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (transfer of current.content; track transfer.id) {
-                <tr>
-                  <td>
+        <table class="ledger" role="table">
+          <thead role="rowgroup">
+            <tr role="row">
+              <th scope="col" role="columnheader">To account</th>
+              <th scope="col" role="columnheader">Result</th>
+              <th scope="col" role="columnheader">When</th>
+              <th scope="col" role="columnheader" class="amount">Amount</th>
+            </tr>
+          </thead>
+          <tbody role="rowgroup">
+            @for (transfer of current.content; track transfer.id) {
+              <tr role="row" [style.--row]="$index">
+                <td role="cell" class="lead">
+                  <div class="recipient">
+                    <app-rosette [seed]="transfer.id" [lines]="4" />
                     <a [routerLink]="['/transfers', transfer.id]">
-                      {{ transfer.requestedAt | date: 'MMM d, HH:mm' }}
+                      {{ transfer.destinationAccountNumber }}
                     </a>
-                  </td>
-                  <td>{{ transfer.destinationAccountNumber }}</td>
-                  <td>
-                    <span [class.moving]="!isFinal(transfer.status)">
-                      {{ describeStatus(transfer.status) }}
-                    </span>
-                  </td>
-                  <td class="amount">{{ transfer.amountCents | money }}</td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        </div>
+                  </div>
+                </td>
+                <td role="cell" class="detail"><app-status-mark [status]="transfer.status" /></td>
+                <td role="cell" class="side">{{ transfer.requestedAt | date: 'MMM d, HH:mm' }}</td>
+                <td role="cell" class="amount value">{{ transfer.amountCents | money }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
         <app-pager [(page)]="page" [totalPages]="current.totalPages" label="Transfer pages" />
       }
     }
   `,
   styles: `
-    .moving {
-      display: inline-block;
-      padding: 0.1rem 0.4rem;
-      background: var(--moving);
-      border-radius: 2px;
+    .recipient {
+      display: flex;
+      gap: 0.75rem;
+      align-items: center;
+    }
+
+    app-rosette {
+      --engraving-width: 3;
+
+      flex: none;
+      width: 2.25rem;
+      transition: rotate 600ms var(--settle);
+    }
+
+    tr:hover app-rosette {
+      rotate: 45deg;
     }
   `,
 })
@@ -70,6 +82,4 @@ export class TransferList {
     params: { page: this.page(), size: 10 },
   }));
   protected readonly shown = keepLast(this.transfers);
-  protected readonly isFinal = isFinal;
-  protected readonly describeStatus = describeStatus;
 }

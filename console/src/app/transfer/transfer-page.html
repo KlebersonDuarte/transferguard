@@ -4,42 +4,73 @@
 } @else if (transfer.error()) {
   <app-load-error (retry)="transfer.reload()" />
 } @else if (transfer.hasValue() && steps().length > 0) {
-  <div aria-live="polite">
-    <h1>{{ transfer.value().amountCents | money }} {{ journey().headline }}</h1>
+  <div class="headline" aria-live="polite">
+    <h1 class="fit" [style.--chars]="amount().length">{{ amount() }} {{ journey().headline }}</h1>
     <p>{{ journey().explanation }}</p>
   </div>
 
-  <div class="track" [attr.data-place]="journey().place" [class.moving]="journey().moving">
-    <div class="money" aria-hidden="true">{{ transfer.value().amountCents | money }}</div>
-    <div class="place">
-      Your account
-      <strong>{{ transfer.value().sourceAccountNumber }}</strong>
-    </div>
-    <div class="place">On hold</div>
-    <div class="place">
-      Destination
-      <strong>{{ transfer.value().destinationAccountNumber }}</strong>
+  <div class="stage">
+    <div
+      class="route"
+      [attr.data-place]="journey().place"
+      [class.moving]="journey().moving"
+      [class.quick]="quick()"
+    >
+      <div class="stop">
+        <p>
+          Your account
+          <strong>{{ transfer.value().sourceAccountNumber }}</strong>
+        </p>
+        <div class="slot"></div>
+      </div>
+      <div class="stop vault">
+        <p>
+          On hold
+          <strong>{{ heldFor() }}</strong>
+        </p>
+        <div class="slot"><i class="gate"></i><i class="gate"></i></div>
+      </div>
+      <div class="stop">
+        <p>
+          Destination
+          <strong>{{ transfer.value().destinationAccountNumber }}</strong>
+        </p>
+        <div class="slot"></div>
+      </div>
+      <div class="traveller">
+        <app-bank-note
+          [amountCents]="transfer.value().amountCents"
+          [source]="transfer.value().sourceAccountNumber"
+          [destination]="transfer.value().destinationAccountNumber"
+          [seed]="transfer.value().id"
+          [outcome]="outcome()"
+        />
+      </div>
     </div>
   </div>
 
   @if (live.value().interrupted) {
-    <p role="status">Connection lost. The transfer continues, and this page is reconnecting.</p>
+    <p class="interrupted" role="status">
+      Connection lost. The transfer continues, and this page is reconnecting.
+    </p>
   }
 
-  <h2>What happened</h2>
-  <ol>
-    @for (step of steps(); track $index) {
-      <li>
-        <span>{{ describeStep(step.toStatus) }}</span>
-        <time [attr.datetime]="step.occurredAt">
-          @if ($first) {
-            {{ step.occurredAt | date: 'MMM d, HH:mm:ss' }}
-          } @else {
-            {{ secondsSinceStart(step) }} s later
-          }
-        </time>
-      </li>
-    }
-  </ol>
-  <p><a routerLink="/">Send another transfer</a></p>
+  <section class="sheet">
+    <h2>What happened</h2>
+    <ol>
+      @for (step of steps(); track $index) {
+        <li [style.--row]="$index">
+          <span>{{ describeStep(step.toStatus) }}</span>
+          <time [attr.datetime]="step.occurredAt">
+            @if ($first) {
+              {{ step.occurredAt | date: 'MMM d, HH:mm:ss' }}
+            } @else {
+              {{ secondsSinceStart(step) }} s later
+            }
+          </time>
+        </li>
+      }
+    </ol>
+    <a routerLink="/">Send another transfer</a>
+  </section>
 }

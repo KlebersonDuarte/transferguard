@@ -14,26 +14,25 @@ import { Pager } from '../shared/pager';
   template: `
     <h1>Statement of account {{ account() }}</h1>
     <p><a routerLink="/">Send money</a></p>
-    @if (entries.statusCode() === 404) {
-      <p>You have no account with this number.</p>
-    } @else if (entries.error()) {
-      <app-load-error (retry)="entries.reload()" />
-    } @else if (shown(); as current) {
-      <div class="scroll">
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">When</th>
-              <th scope="col">What</th>
-              <th scope="col" class="amount">Amount</th>
-              <th scope="col" class="amount">Balance</th>
+    <section class="sheet">
+      @if (entries.statusCode() === 404) {
+        <p>You have no account with this number.</p>
+      } @else if (entries.error()) {
+        <app-load-error (retry)="entries.reload()" />
+      } @else if (shown(); as current) {
+        <table class="ledger" role="table">
+          <thead role="rowgroup">
+            <tr role="row">
+              <th scope="col" role="columnheader">What</th>
+              <th scope="col" role="columnheader">When</th>
+              <th scope="col" role="columnheader" class="amount">Amount</th>
+              <th scope="col" role="columnheader" class="amount">Balance</th>
             </tr>
           </thead>
-          <tbody>
+          <tbody role="rowgroup">
             @for (entry of current.content; track $index) {
-              <tr>
-                <td>{{ entry.createdAt | date: 'MMM d, y, HH:mm' }}</td>
-                <td>
+              <tr role="row" [style.--row]="$index">
+                <td role="cell" class="lead">
                   @if (!entry.transferId) {
                     Opening deposit
                   } @else if (entry.amountCents < 0) {
@@ -42,14 +41,32 @@ import { Pager } from '../shared/pager';
                     Money received
                   }
                 </td>
-                <td class="amount">{{ entry.amountCents | money }}</td>
-                <td class="amount">{{ entry.balanceAfterCents | money }}</td>
+                <td role="cell" class="detail">{{ entry.createdAt | date: 'MMM d, y, HH:mm' }}</td>
+                <td role="cell" class="amount value" [class.incoming]="entry.amountCents > 0">
+                  {{ entry.amountCents | money }}
+                </td>
+                <td role="cell" class="amount side">
+                  <span class="label">Balance</span> {{ entry.balanceAfterCents | money }}
+                </td>
               </tr>
             }
           </tbody>
         </table>
-      </div>
-      <app-pager [(page)]="page" [totalPages]="current.totalPages" label="Statement pages" />
+        <app-pager [(page)]="page" [totalPages]="current.totalPages" label="Statement pages" />
+      }
+    </section>
+  `,
+  styles: `
+    .sheet {
+      margin-top: 1.75rem;
+    }
+
+    .ledger {
+      margin-top: 0;
+    }
+
+    .incoming {
+      color: var(--arrived);
     }
   `,
 })

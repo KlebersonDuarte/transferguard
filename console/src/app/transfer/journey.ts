@@ -1,5 +1,7 @@
-import { TransferStep } from '../api/model';
+import { isFinal, TransferStep } from '../api/model';
 import { describeReason } from '../shared/wording';
+
+const QUICK_MILLIS = 2_000;
 
 export type Place = 'source' | 'hold' | 'destination';
 
@@ -32,6 +34,25 @@ export function journeyOf(steps: TransferStep[]): Journey {
     default:
       return moving('source', 'is starting', 'Your balance and the destination are being checked.');
   }
+}
+
+export function isQuick(steps: TransferStep[]): boolean {
+  const last = steps.at(-1);
+  return !!last && isFinal(last.toStatus) && millisBetween(steps[0], last) < QUICK_MILLIS;
+}
+
+export function heldSeconds(steps: TransferStep[], now: number): number | null {
+  const held = steps.find((step) => step.toStatus === 'PENDING_RISK');
+  const last = steps.at(-1);
+  if (!held || !last) {
+    return null;
+  }
+  const end = isFinal(last.toStatus) ? Date.parse(last.occurredAt) : now;
+  return Math.max(0, (end - Date.parse(held.occurredAt)) / 1000);
+}
+
+function millisBetween(first: TransferStep, last: TransferStep): number {
+  return Date.parse(last.occurredAt) - Date.parse(first.occurredAt);
 }
 
 function moving(place: Place, headline: string, explanation: string): Journey {

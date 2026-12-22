@@ -1,22 +1,86 @@
 :host {
   display: block;
-  max-width: 72rem;
-  margin: 0 auto;
-  padding: 0 clamp(1rem, 4vw, 2.5rem) 4rem;
 }
 
 header {
+  color: white;
+  background:
+    url('/braid.svg') repeat-x bottom / auto 0.75rem,
+    linear-gradient(var(--sheet), var(--sheet)) no-repeat bottom / 100% 0.75rem,
+    var(--intaglio);
+  padding-bottom: 0.75rem;
+}
+
+.bar,
+main {
+  max-width: 76rem;
+  margin: 0 auto;
+  padding-inline: clamp(1rem, 4vw, 2.5rem);
+}
+
+.bar {
   display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem clamp(0.65rem, 2vw, 1.1rem);
   align-items: center;
-  gap: 1.25rem;
-  padding: 1.25rem 0;
-  margin-bottom: clamp(1.5rem, 5vw, 3.5rem);
+  padding-block: 0.8rem;
+}
+
+main {
+  padding-block: clamp(1.5rem, 4vw, 3rem) 4rem;
+  overflow-x: clip;
 }
 
 .brand {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
   margin-right: auto;
-  font-weight: 680;
-  font-stretch: 118%;
-  color: var(--ink);
+  font-family: var(--display);
+  font-size: clamp(1rem, 0.88rem + 0.55vw, 1.2rem);
+  font-weight: 650;
+  color: inherit;
   text-decoration: none;
+}
+
+.brand app-rosette {
+  --engraving: #dfe4ff;
+  --overprint: #ff9db6;
+  --engraving-width: 3;
+
+  flex: none;
+  width: clamp(1.75rem, 1.4rem + 1.4vw, 2.1rem);
+  transition: rotate 700ms var(--settle);
+}
+
+.brand:hover app-rosette {
+  rotate: 60deg;
+}
+
+.account {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  min-width: 0;
+  margin-left: auto;
+}
+
+.account span {
+  max-width: 14rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+button {
+  flex: none;
+  padding: 0.4rem 0.75rem;
+  color: white;
+  background: transparent;
+  border-color: rgb(255 255 255 / 55%);
+}
+
+button:hover:not(:disabled) {
+  color: var(--intaglio);
+  background: white;
 }

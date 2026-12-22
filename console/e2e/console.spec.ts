@@ -138,3 +138,27 @@ test('operator replays a failed message', async ({ page }) => {
   await page.getByRole('button', { name: 'Replayed' }).click();
   await expect(message).toContainText('By olivia');
 });
+
+test('every page fits a small phone', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  const overflow = () =>
+    page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+
+  await page.goto('/');
+  await expect(page.locator('#username')).toBeVisible();
+  expect(await overflow()).toBe(0);
+
+  await signIn(page, 'ana');
+  await expect(page.getByText('available in account 100001')).toBeVisible();
+  expect(await overflow()).toBe(0);
+  await page.getByRole('link', { name: 'See statement' }).click();
+  await expect(page.getByRole('row').nth(1)).toBeVisible();
+  expect(await overflow()).toBe(0);
+
+  await page.getByRole('button', { name: 'Sign out' }).click();
+  await signIn(page, 'olivia');
+  await expect(page.getByRole('heading', { name: 'Failed messages' })).toBeVisible();
+  expect(await overflow()).toBe(0);
+});

@@ -1,13 +1,13 @@
 import { Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Account } from '../api/model';
-import { MoneyPipe } from '../shared/money';
+import { formatCents, MoneyPipe } from '../shared/money';
 
 @Component({
   selector: 'app-account-summary',
   imports: [MoneyPipe, RouterLink],
   template: `
-    <h1>{{ account().availableCents | money }}</h1>
+    <h1 class="fit" [style.--chars]="available().length">{{ available() }}</h1>
     <p>
       available in account {{ account().number }}.
       <a [routerLink]="['/statement', account().number]">See statement</a>
@@ -18,34 +18,51 @@ import { MoneyPipe } from '../shared/money';
     }
   `,
   styles: `
+    :host {
+      display: block;
+      container-type: inline-size;
+    }
+
     h1 {
-      margin: 0;
+      --largest: 3.25rem;
+      --room: 100cqi;
     }
 
     p {
-      margin: 0.25rem 0 0;
+      margin: 0.35rem 0 0;
       color: var(--muted);
+      overflow-wrap: anywhere;
     }
 
     .bar {
-      height: 0.5rem;
+      height: 0.6rem;
       margin-top: 1rem;
-      border-radius: 2px;
-      background: var(--action);
       overflow: hidden;
+      background: var(--intaglio);
+      border-radius: 3px;
+      animation: unroll 700ms var(--settle);
+      transform-origin: left;
     }
 
     .bar i {
       display: block;
       height: 100%;
-      min-width: 0.5rem;
+      min-width: 0.6rem;
       margin-left: auto;
-      background: var(--moving);
+      background: var(--hold);
+      transition: width 500ms var(--settle);
+    }
+
+    @keyframes unroll {
+      from {
+        transform: scaleX(0);
+      }
     }
   `,
 })
 export class AccountSummary {
   readonly account = input.required<Account>();
+  protected readonly available = computed(() => formatCents(this.account().availableCents));
   protected readonly heldShare = computed(
     () => (100 * this.account().reservedCents) / this.account().balanceCents,
   );

@@ -13,46 +13,55 @@
   <app-load-error (retry)="messages.reload()" />
 } @else if (shown(); as current) {
   @if (current.totalElements === 0) {
-    <p>{{ status() === 'OPEN' ? 'No message is waiting.' : 'No message was replayed yet.' }}</p>
+    @if (status() === 'OPEN') {
+      <app-empty-state title="No message is waiting"
+        >Messages that a service could not read appear here.</app-empty-state
+      >
+    } @else {
+      <app-empty-state title="No message was replayed yet"
+        >Replayed messages stay here with the name of the operator.</app-empty-state
+      >
+    }
   } @else {
-    <div class="scroll">
-      <table>
-        <thead>
-          <tr>
-            <th scope="col">Received</th>
-            <th scope="col">Topic</th>
-            <th scope="col">Transfer</th>
-            <th scope="col">Error</th>
-            <th scope="col">Action</th>
+    <table class="ledger long-detail" role="table">
+      <thead role="rowgroup">
+        <tr role="row">
+          <th scope="col" role="columnheader">Transfer</th>
+          <th scope="col" role="columnheader">Error</th>
+          <th scope="col" role="columnheader">Received</th>
+          <th scope="col" role="columnheader">Action</th>
+        </tr>
+      </thead>
+      <tbody role="rowgroup">
+        @for (message of current.content; track message.id) {
+          <tr role="row" [style.--row]="$index" animate.leave="leaving">
+            <td role="cell" class="lead">{{ message.key ?? 'Unknown' }}</td>
+            <td role="cell" class="detail origin">
+              {{ message.errorType }}<br /><span class="muted">in {{ message.topic }}</span>
+            </td>
+            <td role="cell" class="side">{{ message.receivedAt | date: 'MMM d, HH:mm:ss' }}</td>
+            <td role="cell" class="value">
+              @if (message.replayable) {
+                <button
+                  type="button"
+                  [disabled]="replaying() === message.id"
+                  (click)="replay(message)"
+                >
+                  Replay
+                </button>
+              } @else if (message.replayedAt) {
+                <span class="final"
+                  >By {{ message.replayedBy }},
+                  {{ message.replayedAt | date: 'MMM d, HH:mm' }}</span
+                >
+              } @else {
+                <span class="muted final">Cannot be replayed</span>
+              }
+            </td>
           </tr>
-        </thead>
-        <tbody>
-          @for (message of current.content; track message.id) {
-            <tr>
-              <td>{{ message.receivedAt | date: 'MMM d, HH:mm:ss' }}</td>
-              <td>{{ message.topic }}</td>
-              <td class="key">{{ message.key ?? 'Unknown' }}</td>
-              <td>{{ message.errorType }}</td>
-              <td>
-                @if (message.replayable) {
-                  <button
-                    type="button"
-                    [disabled]="replaying() === message.id"
-                    (click)="replay(message)"
-                  >
-                    Replay
-                  </button>
-                } @else if (message.replayedAt) {
-                  By {{ message.replayedBy }}, {{ message.replayedAt | date: 'MMM d, HH:mm' }}
-                } @else {
-                  Cannot be replayed
-                }
-              </td>
-            </tr>
-          }
-        </tbody>
-      </table>
-    </div>
+        }
+      </tbody>
+    </table>
     <app-pager
       [page]="page()"
       (pageChange)="page.set($event)"

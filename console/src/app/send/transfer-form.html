@@ -1,47 +1,59 @@
+<app-bank-note
+  [amountCents]="draft().amountCents"
+  [source]="draft().source"
+  [destination]="draft().destination"
+  [seed]="draft().destination + '/' + draft().amountCents"
+/>
+
 <form [formGroup]="form" (ngSubmit)="send()" novalidate>
   @if (accounts().length > 1) {
-    <label for="source">From</label>
-    <select id="source" formControlName="source">
-      @for (account of accounts(); track account.number) {
-        <option [value]="account.number">{{ account.number }}</option>
-      }
-    </select>
+    <div class="field wide">
+      <label for="source">From</label>
+      <select id="source" formControlName="source">
+        @for (account of accounts(); track account.number) {
+          <option [value]="account.number">{{ account.number }}</option>
+        }
+      </select>
+    </div>
   }
 
-  <label for="destination">To account</label>
-  <input
-    id="destination"
-    formControlName="destination"
-    inputmode="numeric"
-    autocomplete="off"
-    [attr.aria-invalid]="submitted() && form.controls.destination.invalid"
-    aria-describedby="destination-problem"
-  />
-  <p id="destination-problem" class="problem">
-    @if (submitted() && form.controls.destination.invalid) {
-      Type the account number, using only digits.
-    }
-  </p>
+  <div class="field">
+    <label for="destination">To account</label>
+    <input
+      id="destination"
+      formControlName="destination"
+      inputmode="numeric"
+      autocomplete="off"
+      [attr.aria-invalid]="submitted() && form.controls.destination.invalid"
+      aria-describedby="destination-problem"
+    />
+    <p id="destination-problem" class="problem">
+      @if (submitted() && form.controls.destination.invalid) {
+        <span class="appearing">Type the account number, using only digits.</span>
+      }
+    </p>
+  </div>
 
-  <label for="amount">Amount in reais</label>
-  <input
-    id="amount"
-    class="amount-field"
-    formControlName="amount"
-    inputmode="decimal"
-    autocomplete="off"
-    placeholder="0.00"
-    [attr.aria-invalid]="submitted() && form.controls.amount.invalid"
-    aria-describedby="amount-problem"
-  />
-  <p id="amount-problem" class="problem">
-    @if (submitted() && form.controls.amount.invalid) {
-      Type an amount above zero, such as 1500.00.
-    }
-  </p>
+  <div class="field">
+    <label for="amount">Amount in reais</label>
+    <input
+      id="amount"
+      formControlName="amount"
+      inputmode="decimal"
+      autocomplete="off"
+      placeholder="0.00"
+      [attr.aria-invalid]="submitted() && form.controls.amount.invalid"
+      aria-describedby="amount-problem"
+    />
+    <p id="amount-problem" class="problem">
+      @if (submitted() && form.controls.amount.invalid) {
+        <span class="appearing">Type an amount above zero, such as 1500.00.</span>
+      }
+    </p>
+  </div>
 
-  <button type="submit" [disabled]="sending()">
+  <button type="submit" class="wide" [disabled]="sending()">
     {{ sending() ? 'Sending' : 'Send money' }}
   </button>
-  <p class="problem" role="alert">{{ problem() }}</p>
+  <p class="problem wide" role="alert">{{ problem() }}</p>
 </form>
