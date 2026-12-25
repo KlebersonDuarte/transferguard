@@ -251,3 +251,7 @@ After changing a message in `contracts`, run `bash scripts/generate-go-contracts
 - Kafka and PostgreSQL run as single instances, so a transfer waits while one of them is down.
 - Everything runs over HTTP on one computer. A real deployment needs TLS and managed secrets.
 - An access token stays valid for up to 5 minutes after signing out of the console.
+
+## License
+
+The code is available under the [Apache License 2.0](LICENSE). You may use, change and share it, as long as you keep the license and the [credit to the author](NOTICE). The fonts in the console and in the sign-in theme, Besley and Libre Franklin, keep the SIL Open Font License. Its text is next to the [theme fonts](infra/keycloak-theme/login/resources/fonts/).
