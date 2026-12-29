@@ -30,7 +30,7 @@
         <springdoc.version>3.3.0</springdoc.version>
         <spotless.version>3.12.0</spotless.version>
         <lz4.version>1.16.0</lz4.version>
-        <snappy.version>1.1.10.12</snappy.version>
+        <snappy.version>1.1.10.13</snappy.version>
     </properties>
 
     <!-- Kafka brings versions of these libraries with known vulnerabilities. -->
